@@ -1,0 +1,15 @@
+{
+    "name": "Informe Asistencias",
+    "version": "18.0.1.0.0",
+    "category": "Berpia",
+    "summary": "Informe de Asistencias en Excel",
+    "author": "Wavext-Fabio",
+    "website": "https://www.wavext.io",
+    "license": "OPL-1",
+    "depends": ["hr_attendance"],
+    "data": [
+        "security/ir.model.access.csv",
+        "wizard/attendance_report_wizard_views.xml",
+    ],
+    "application": False,
+}
