@@ -1,0 +1,220 @@
+import base64
+import io
+from datetime import date, datetime, time, timedelta
+
+import pytz
+
+from odoo import api, fields, models
+from odoo.exceptions import ValidationError
+from odoo.tools import date_utils
+from odoo.tools.misc import xlsxwriter
+
+
+class AttendanceReportWizard(models.TransientModel):
+    _name = "hr.attendance.report.wizard"
+    _description = "Attendance Report Wizard"
+
+    def _get_year_selection(self):
+        current_year = fields.Date.today().year
+        return [
+            (str(year), str(year)) for year in range(current_year - 5, current_year + 2)
+        ]
+
+    period = fields.Selection(
+        [
+            ("week", "Semana"),
+            ("month", "Mes"),
+            ("custom", "Personalizado"),
+        ],
+        string="Periodo",
+        default="month",
+        required=True,
+        help="Semana: elige un día en 'Desde' y se calcula la semana completa. "
+        "Mes: elige un año y mes. "
+        "Personalizado: elige 'Desde' y 'Hasta'.",
+    )
+
+    year = fields.Selection(
+        selection=_get_year_selection,
+        string="Año",
+        default=lambda self: str(fields.Date.context_today(self).year),
+    )
+
+    month = fields.Selection(
+        [
+            ("1", "Enero"),
+            ("2", "Febrero"),
+            ("3", "Marzo"),
+            ("4", "Abril"),
+            ("5", "Mayo"),
+            ("6", "Junio"),
+            ("7", "Julio"),
+            ("8", "Agosto"),
+            ("9", "Septiembre"),
+            ("10", "Octubre"),
+            ("11", "Noviembre"),
+            ("12", "Diciembre"),
+        ],
+        string="Mes",
+        default=lambda self: str(fields.Date.context_today(self).month),
+    )
+
+    week = fields.Selection(
+        [(str(number), str(number)) for number in range(1, 54)],
+        string="Semana",
+        default=lambda self: str(fields.Date.context_today(self).isocalendar().week),
+    )
+
+    date_from = fields.Date(
+        string="Fecha Desde",
+        required=True,
+        compute="_compute_date_from",
+        store=True,
+        readonly=False,
+        precompute=True,
+    )
+
+    date_to = fields.Date(
+        string="Fecha Hasta",
+        required=True,
+        compute="_compute_date_to",
+        store=True,
+        readonly=False,
+        precompute=True,
+    )
+
+    employee_ids = fields.Many2many(
+        "hr.employee",
+        string="Empleados",
+    )
+
+    excel_file = fields.Binary(string="Archivo Excel", readonly=True)
+    excel_filename = fields.Char(String="Nombre del archivo")
+
+    @api.depends("period", "year", "month")
+    def _compute_date_from(self):
+        today = fields.Date.context_today(self)
+        for wizard in self:
+            if wizard.period == "month" and wizard.year and wizard.month:
+                wizard.date_from = date(int(wizard.year), int(wizard.month), 1)
+            elif wizard.period == "week":
+                wizard.date_from = date_utils.start_of(
+                    wizard.date_from or today, "week"
+                )
+            else:
+                wizard.date_from = wizard.date_from or today
+
+    @api.depends("period", "date_from")
+    def _compute_date_to(self):
+        for wizard in self:
+            if wizard.period == "week":
+                wizard.date_to = date_utils.end_of(wizard.date_from, "week")
+            elif wizard.period == "month":
+                wizard.date_to = date_utils.end_of(wizard.date_from, "month")
+            else:
+                wizard.date_to = wizard.date_to or wizard.date_from
+
+    @api.onchange("date_from")
+    def _onchange_date_from(self):
+        if self.period == "week" and self.date_from:
+            self.date_from = date_utils.start_of(self.date_from, "week")
+
+    @api.constrains("date_from", "date_to")
+    def _check_dates(self):
+        for wizard in self:
+            if wizard.date_from > wizard.date_to:
+                raise ValidationError(
+                    self.env._(
+                        "[ASIS-001] La fecha 'Desde' no puede ser "
+                        "posterior a la fecha 'Hasta'."
+                    )
+                )
+
+    def _get_attendance_domain(self):
+        tz = pytz.timezone(self.env.user.tz or "UTC")
+        start = tz.localize(datetime.combine(self.date_from, time.min))
+        end = tz.localize(datetime.combine(self.date_to + timedelta(days=1), time.min))
+        domain = [
+            ("check_in", ">=", start.astimezone(pytz.UTC).replace(tzinfo=None)),
+            ("check_in", "<=", end.astimezone(pytz.UTC).replace(tzinfo=None)),
+        ]
+        if self.employee_ids:
+            domain.append(("employee_id", "in", self.employee_ids.ids))
+        return domain
+
+    def action_export_excel(self):
+        self.ensure_one()
+        attendances = self.env["hr.attendance"].search(
+            self._get_attendance_domain(), order="employee_id, check_in"
+        )
+        output = io.BytesIO()
+        workbook = xlsxwriter.Workbook(output, {"in_memory": True, "date_1904": True})
+        sheet = workbook.add_worksheet("Fichajes")
+
+        header_format = workbook.add_format(
+            {"bold": True, "bg_color": "#D9D9D9", "border": 1}
+        )
+        date_format = workbook.add_format({"num_format": "dd/mm/yyyy"})
+        time_format = workbook.add_format({"num_format": "hh:mm"})
+        hours_format = workbook.add_format({"num_format": "[h]:mm"})
+        warning_format = workbook.add_format(
+            {"bg_color": "#FCE4D6", "font_color": "#C55A11", "bold": True}
+        )
+
+        headers = [
+            "Empleado",
+            "Departamento",
+            "Fecha",
+            "Semana",
+            "Entrada",
+            "Salida",
+            "Horas",
+            "Horas extra",
+        ]
+        for col, header in enumerate(headers):
+            sheet.write(0, col, header, header_format)
+
+        sheet.set_column(0, 0, 25)
+        sheet.set_column(1, 1, 20)
+        sheet.set_column(2, 2, 12)
+        sheet.set_column(3, 3, 8)
+        sheet.set_column(4, 5, 8)
+        sheet.set_column(6, 7, 11)
+
+        for row, attendance in enumerate(attendances, start=1):
+            check_in = fields.Datetime.context_timestamp(
+                self, attendance.check_in
+            ).replace(tzinfo=None)
+            sheet.write(row, 0, attendance.employee_id.name)
+            sheet.write(row, 1, attendance.employee_id.department_id.name or "")
+            sheet.write_datetime(
+                row, 2, check_in.replace(hour=0, minute=0, second=0), date_format
+            )
+            sheet.write_number(row, 3, check_in.isocalendar()[1])
+            sheet.write_datetime(row, 4, check_in, time_format)
+            if attendance.check_out:
+                check_out = fields.Datetime.context_timestamp(
+                    self, attendance.check_out
+                ).replace(tzinfo=None)
+                sheet.write_datetime(row, 5, check_out, time_format)
+            else:
+                sheet.write(row, 5, "Sin salida", warning_format)
+            sheet.write_number(row, 6, attendance.worked_hours / 24, hours_format)
+            sheet.write_number(row, 7, attendance.overtime_hours / 24, hours_format)
+
+            sheet.autofilter(0, 0, len(attendances), len(headers) - 1)
+            sheet.freeze_panes(1, 0)
+
+        workbook.close()
+
+        self.excel_file = base64.b64encode(output.getvalue())
+        self.excel_filename = "Informe_asistencias.xlsx"
+        url = (
+            f"/web/content/{self._name}/{self.id}/excel_file/"
+            f"{self.excel_filename}?download=true"
+        )
+        return {
+            "type": "ir.actions.act_url",
+            "url": url,
+            "target": "download",
+        }
