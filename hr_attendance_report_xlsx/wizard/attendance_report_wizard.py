@@ -151,6 +151,7 @@ class AttendanceReportWizard(models.TransientModel):
         workbook = xlsxwriter.Workbook(output, {"in_memory": True, "date_1904": True})
         formats = self._get_xlsx_formats(workbook)
 
+        self._write_sheet_info(workbook, formats)
         self._write_sheet_fichajes(workbook, formats, attendances)
 
         workbook.close()
@@ -178,7 +179,57 @@ class AttendanceReportWizard(models.TransientModel):
             "warning": workbook.add_format(
                 {"bg_color": "#FCE4D6", "font_color": "#C55A11", "bold": True}
             ),
+            "title": workbook.add_format({"bold": True, "font_size": 16}),
+            "label": workbook.add_format({"bold": True}),
+            "section": workbook.add_format(
+                {"bold": True, "font_size": 12, "font_color": "#1F3864"}
+            ),
+            "note": workbook.add_format({"italic": True, "font_color": "#7F7F7F"}),
         }
+
+    def _write_sheet_info(self, workbook, formats):
+        sheet = workbook.add_worksheet("Info")
+        sheet.set_column(0, 0, 60)
+        sheet.set_column(0, 0, 20)
+        sheet.set_column(1, 1, 60)
+
+        sheet.write(0, 0, "Informe de Asistencias", formats["title"])
+        period_label = dict(self._fields["period"].selection)[self.period]
+        employees = ", ".join(self.employee_ids.mapped("name")) or "Todos"
+        now = fields.Datetime.context_timestamp(self, fields.Datetime.now())
+
+        period_text = (
+            f"{period_label}: " f"{self.date_from:%d/%m/%Y} - {self.date_to:%d/%m/%Y}"
+        )
+
+        rows = [
+            ("Periodo", period_text),
+            ("Empleados", employees),
+            ("Generado el", f"{now:%d/%m/%Y %H:%M}"),
+            ("Generado por", self.env.user.name),
+        ]
+
+        for row, (label, value) in enumerate(rows, start=2):
+            sheet.write(row, 0, label, formats["label"])
+            sheet.write(row, 1, value)
+
+        row = 2 + len(rows) + 1
+        sheet.write(row, 0, "Hojas del Informe", formats["section"])
+        sheets = [
+            ("Fichajes", "Cada entrada y salida registrada en Odoo"),
+        ]
+        for name, description in sheets:
+            row += 1
+            sheet.write_url(row, 0, f"internal:'{name}'!A1", string=name)
+            sheet.write(row, 1, description)
+        row += 1
+        sheet.write(
+            row,
+            0,
+            "Las hojas de desglose dependen del periodo elegido: "
+            "por meses (año), por semanas (mes) o por días (semana).",
+            formats["note"],
+        )
 
     def _write_sheet_fichajes(self, workbook, formats, attendances):
         sheet = workbook.add_worksheet("Fichajes")
