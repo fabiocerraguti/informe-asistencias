@@ -149,18 +149,39 @@ class AttendanceReportWizard(models.TransientModel):
         )
         output = io.BytesIO()
         workbook = xlsxwriter.Workbook(output, {"in_memory": True, "date_1904": True})
+        formats = self._get_xlsx_formats(workbook)
+
+        self._write_sheet_fichajes(workbook, formats, attendances)
+
+        workbook.close()
+
+        self.excel_file = base64.b64encode(output.getvalue())
+        self.excel_filename = "Informe_asistencias.xlsx"
+        url = (
+            f"/web/content/{self._name}/{self.id}/excel_file/"
+            f"{self.excel_filename}?download=true"
+        )
+        return {
+            "type": "ir.actions.act_url",
+            "url": url,
+            "target": "download",
+        }
+
+    def _get_xlsx_formats(self, workbook):
+        return {
+            "header": workbook.add_format(
+                {"bold": True, "bg_color": "#D9D9D9", "border": 1}
+            ),
+            "date": workbook.add_format({"num_format": "dd/mm/yyyy"}),
+            "time": workbook.add_format({"num_format": "hh:mm"}),
+            "hours": workbook.add_format({"num_format": "[h]:mm"}),
+            "warning": workbook.add_format(
+                {"bg_color": "#FCE4D6", "font_color": "#C55A11", "bold": True}
+            ),
+        }
+
+    def _write_sheet_fichajes(self, workbook, formats, attendances):
         sheet = workbook.add_worksheet("Fichajes")
-
-        header_format = workbook.add_format(
-            {"bold": True, "bg_color": "#D9D9D9", "border": 1}
-        )
-        date_format = workbook.add_format({"num_format": "dd/mm/yyyy"})
-        time_format = workbook.add_format({"num_format": "hh:mm"})
-        hours_format = workbook.add_format({"num_format": "[h]:mm"})
-        warning_format = workbook.add_format(
-            {"bg_color": "#FCE4D6", "font_color": "#C55A11", "bold": True}
-        )
-
         headers = [
             "Empleado",
             "Departamento",
@@ -172,7 +193,7 @@ class AttendanceReportWizard(models.TransientModel):
             "Horas extra",
         ]
         for col, header in enumerate(headers):
-            sheet.write(0, col, header, header_format)
+            sheet.write(0, col, header, formats["header"])
 
         sheet.set_column(0, 0, 25)
         sheet.set_column(1, 1, 20)
@@ -188,33 +209,19 @@ class AttendanceReportWizard(models.TransientModel):
             sheet.write(row, 0, attendance.employee_id.name)
             sheet.write(row, 1, attendance.employee_id.department_id.name or "")
             sheet.write_datetime(
-                row, 2, check_in.replace(hour=0, minute=0, second=0), date_format
+                row, 2, check_in.replace(hour=0, minute=0, second=0), formats["date"]
             )
             sheet.write_number(row, 3, check_in.isocalendar()[1])
-            sheet.write_datetime(row, 4, check_in, time_format)
+            sheet.write_datetime(row, 4, check_in, formats["time"])
             if attendance.check_out:
                 check_out = fields.Datetime.context_timestamp(
                     self, attendance.check_out
                 ).replace(tzinfo=None)
-                sheet.write_datetime(row, 5, check_out, time_format)
+                sheet.write_datetime(row, 5, check_out, formats["time"])
             else:
-                sheet.write(row, 5, "Sin salida", warning_format)
-            sheet.write_number(row, 6, attendance.worked_hours / 24, hours_format)
-            sheet.write_number(row, 7, attendance.overtime_hours / 24, hours_format)
+                sheet.write(row, 5, "Sin salida", formats["warning"])
+            sheet.write_number(row, 6, attendance.worked_hours / 24, formats["hours"])
+            sheet.write_number(row, 7, attendance.overtime_hours / 24, formats["hours"])
 
-            sheet.autofilter(0, 0, len(attendances), len(headers) - 1)
-            sheet.freeze_panes(1, 0)
-
-        workbook.close()
-
-        self.excel_file = base64.b64encode(output.getvalue())
-        self.excel_filename = "Informe_asistencias.xlsx"
-        url = (
-            f"/web/content/{self._name}/{self.id}/excel_file/"
-            f"{self.excel_filename}?download=true"
-        )
-        return {
-            "type": "ir.actions.act_url",
-            "url": url,
-            "target": "download",
-        }
+        sheet.autofilter(0, 0, len(attendances), len(headers) - 1)
+        sheet.freeze_panes(1, 0)
