@@ -17,13 +17,14 @@ class AttendanceReportWizard(models.TransientModel):
     def _get_year_selection(self):
         current_year = fields.Date.today().year
         return [
-            (str(year), str(year)) for year in range(current_year - 5, current_year + 2)
+            (str(year), str(year)) for year in range(current_year - 2, current_year + 2)
         ]
 
     period = fields.Selection(
         [
             ("week", "Semana"),
             ("month", "Mes"),
+            ("year", "Año"),
             ("custom", "Personalizado"),
         ],
         string="Periodo",
@@ -31,6 +32,7 @@ class AttendanceReportWizard(models.TransientModel):
         required=True,
         help="Semana: elige un día en 'Desde' y se calcula la semana completa. "
         "Mes: elige un año y mes. "
+        "Año: elige un año. "
         "Personalizado: elige 'Desde' y 'Hasta'.",
     )
 
@@ -88,8 +90,17 @@ class AttendanceReportWizard(models.TransientModel):
         string="Empleados",
     )
 
+    include_attendances = fields.Boolean(
+        string="Incluir detalle de fichajes",
+        compute="_compute_include_attendances",
+        store=True,
+        readonly=False,
+        help="Añade una hoja con cada entrada y salida. "
+        "Se marca sola en periodos de una semana o menos",
+    )
+
     excel_file = fields.Binary(string="Archivo Excel", readonly=True)
-    excel_filename = fields.Char(String="Nombre del archivo")
+    excel_filename = fields.Char(string="Nombre del archivo")
 
     @api.depends("period", "year", "month")
     def _compute_date_from(self):
@@ -97,6 +108,8 @@ class AttendanceReportWizard(models.TransientModel):
         for wizard in self:
             if wizard.period == "month" and wizard.year and wizard.month:
                 wizard.date_from = date(int(wizard.year), int(wizard.month), 1)
+            elif wizard.period == "year" and wizard.year:
+                wizard.date_from = date(int(wizard.year), 1, 1)
             elif wizard.period == "week":
                 wizard.date_from = date_utils.start_of(
                     wizard.date_from or today, "week"
@@ -111,8 +124,19 @@ class AttendanceReportWizard(models.TransientModel):
                 wizard.date_to = date_utils.end_of(wizard.date_from, "week")
             elif wizard.period == "month":
                 wizard.date_to = date_utils.end_of(wizard.date_from, "month")
+            elif wizard.period == "year":
+                wizard.date_to = date_utils.end_of(wizard.date_from, "year")
             else:
                 wizard.date_to = wizard.date_to or wizard.date_from
+
+    @api.depends("date_from", "date_to")
+    def _compute_include_attendances(self):
+        for wizard in self:
+            if wizard.date_from and wizard.date_to:
+                days = (wizard.date_to - wizard.date_from).days + 1
+                wizard.include_attendances = days <= 7
+            else:
+                wizard.include_attendances = False
 
     @api.onchange("date_from")
     def _onchange_date_from(self):
@@ -152,7 +176,8 @@ class AttendanceReportWizard(models.TransientModel):
         formats = self._get_xlsx_formats(workbook)
 
         self._write_sheet_info(workbook, formats)
-        self._write_sheet_fichajes(workbook, formats, attendances)
+        if self.include_attendances:
+            self._write_sheet_fichajes(workbook, formats, attendances)
 
         workbook.close()
 
@@ -189,7 +214,6 @@ class AttendanceReportWizard(models.TransientModel):
 
     def _write_sheet_info(self, workbook, formats):
         sheet = workbook.add_worksheet("Info")
-        sheet.set_column(0, 0, 60)
         sheet.set_column(0, 0, 20)
         sheet.set_column(1, 1, 60)
 
@@ -215,9 +239,11 @@ class AttendanceReportWizard(models.TransientModel):
 
         row = 2 + len(rows) + 1
         sheet.write(row, 0, "Hojas del Informe", formats["section"])
-        sheets = [
-            ("Fichajes", "Cada entrada y salida registrada en Odoo"),
-        ]
+
+        sheets = []
+        if self.include_attendances:
+            sheets.append(("Fichajes", "Cada entrada y salida registrada en Odoo"))
+
         for name, description in sheets:
             row += 1
             sheet.write_url(row, 0, f"internal:'{name}'!A1", string=name)
@@ -230,6 +256,21 @@ class AttendanceReportWizard(models.TransientModel):
             "por meses (año), por semanas (mes) o por días (semana).",
             formats["note"],
         )
+
+        row += 2
+        sheet.write(row, 0, "Leyenda", formats["section"])
+        legend = [
+            (
+                "Sin salida",
+                formats["warning"],
+                "El empleado fichó la entrada pero no la salida",
+            )
+        ]
+
+        for sample, style, description in legend:
+            row += 1
+            sheet.write(row, 0, sample, style)
+            sheet.write(row, 1, description)
 
     def _write_sheet_fichajes(self, workbook, formats, attendances):
         sheet = workbook.add_worksheet("Fichajes")

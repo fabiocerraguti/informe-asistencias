@@ -6,15 +6,16 @@
             <form string="Informe de Asistencias">
                 <group>
                     <field name="period" />
-                    <field name="year" invisible="period != 'month'" />
+                    <field name="year" invisible="period not in ('month', 'year')" />
                     <field name="month" invisible="period != 'month'" />
-                    <field name="date_from" readonly="period == 'month'" />
+                    <field name="date_from" readonly="period in ('month', 'year')" />
                     <field name="date_to" readonly="period != 'custom'" />
                     <field
                         name="employee_ids"
                         widget="many2many_tags"
                         placeholder="Todos los empleados"
                     />
+                    <field name="include_attendances" />
                 </group>
 
                 <footer>
