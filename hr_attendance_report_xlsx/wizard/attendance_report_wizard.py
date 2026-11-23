@@ -30,7 +30,8 @@ class AttendanceReportWizard(models.TransientModel):
         string="Periodo",
         default="month",
         required=True,
-        help="Semana: elige un día en 'Desde' y se calcula la semana completa. "
+        help="Semana: elige cualquier dia de la semana en 'Desde' "
+        "y se eñegira la semana completa, de lunes a domingo. "
         "Mes: elige un año y mes. "
         "Año: elige un año. "
         "Personalizado: elige 'Desde' y 'Hasta'.",
@@ -176,6 +177,8 @@ class AttendanceReportWizard(models.TransientModel):
         formats = self._get_xlsx_formats(workbook)
 
         self._write_sheet_info(workbook, formats)
+        weekly_data = self._get_weekly_data(attendances)
+        self._write_sheet_semanal(workbook, formats, weekly_data)
         if self.include_attendances:
             self._write_sheet_fichajes(workbook, formats, attendances)
 
@@ -240,7 +243,9 @@ class AttendanceReportWizard(models.TransientModel):
         row = 2 + len(rows) + 1
         sheet.write(row, 0, "Hojas del Informe", formats["section"])
 
-        sheets = []
+        sheets = [
+            ("Semanal", "Horas de cada empleado, semana a semana"),
+        ]
         if self.include_attendances:
             sheets.append(("Fichajes", "Cada entrada y salida registrada en Odoo"))
 
@@ -316,4 +321,74 @@ class AttendanceReportWizard(models.TransientModel):
             sheet.write_number(row, 7, attendance.overtime_hours / 24, formats["hours"])
 
         sheet.autofilter(0, 0, len(attendances), len(headers) - 1)
+        sheet.freeze_panes(1, 0)
+
+    def _get_weekly_data(self, attendances):
+        weeks = {}
+        for attendance in attendances:
+            check_in = fields.Datetime.context_timestamp(self, attendance.check_in)
+            year, week, _weekday = check_in.isocalendar()
+            key = (attendance.employee_id, year, week)
+
+            if key not in weeks:
+                monday = date.fromisocalendar(year, week, 1)
+                weeks[key] = {
+                    "employee": attendance.employee_id.name,
+                    "departament": attendance.employee_id.department_id.name or "",
+                    "year": year,
+                    "week": week,
+                    "date_from": monday,
+                    "date_to": monday + timedelta(days=6),
+                    "days": set(),
+                    "worked_hours": 0.0,
+                    "overtime_hours": 0.0,
+                    "missing_checkout": 0,
+                }
+
+            data = weeks[key]
+            data["days"].add(check_in.date())
+            data["worked_hours"] += attendance.worked_hours
+            data["overtime_hours"] += attendance.overtime_hours
+            if not attendance.check_out:
+                data["missing_checkout"] += 1
+        return list(weeks.values())
+
+    def _write_sheet_semanal(self, workbook, formats, weekly_data):
+        sheet = workbook.add_worksheet("Semanal")
+        headers = [
+            "Empleado",
+            "Departamento",
+            "Año",
+            "Semana",
+            "Desde",
+            "Hasta",
+            "Dias trabajados",
+            "Horas",
+            "Horas extra",
+            "Sin salida",
+        ]
+        for col, header in enumerate(headers):
+            sheet.write(0, col, header, formats["header"])
+
+        sheet.set_column(0, 0, 25)
+        sheet.set_column(1, 1, 20)
+        sheet.set_column(2, 3, 8)
+        sheet.set_column(4, 5, 12)
+        sheet.set_column(6, 6, 15)
+        sheet.set_column(7, 8, 11)
+        sheet.set_column(9, 9, 11)
+
+        for row, data in enumerate(weekly_data, start=1):
+            sheet.write(row, 0, data["employee"])
+            sheet.write(row, 1, data["departament"])
+            sheet.write_number(row, 2, data["year"])
+            sheet.write_number(row, 3, data["week"])
+            sheet.write_datetime(row, 4, data["date_from"], formats["date"])
+            sheet.write_datetime(row, 5, data["date_to"], formats["date"])
+            sheet.write_number(row, 6, len(data["days"]))
+            sheet.write_number(row, 7, data["worked_hours"] / 24, formats["hours"])
+            sheet.write_number(row, 8, data["overtime_hours"] / 24, formats["hours"])
+            sheet.write_number(row, 9, data["missing_checkout"])
+
+        sheet.autofilter(0, 0, len(weekly_data), len(headers) - 1)
         sheet.freeze_panes(1, 0)
