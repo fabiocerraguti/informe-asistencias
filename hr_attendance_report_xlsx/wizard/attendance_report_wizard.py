@@ -333,24 +333,35 @@ class AttendanceReportWizard(models.TransientModel):
             if key not in weeks:
                 monday = date.fromisocalendar(year, week, 1)
                 weeks[key] = {
+                    "employee_id": attendance.employee_id,
                     "employee": attendance.employee_id.name,
                     "departament": attendance.employee_id.department_id.name or "",
                     "year": year,
                     "week": week,
-                    "date_from": monday,
-                    "date_to": monday + timedelta(days=6),
+                    "date_from": max(monday, self.date_from),
+                    "date_to": min(monday + timedelta(days=6), self.date_to),
                     "days": set(),
                     "worked_hours": 0.0,
-                    "overtime_hours": 0.0,
                     "missing_checkout": 0,
                 }
 
             data = weeks[key]
             data["days"].add(check_in.date())
             data["worked_hours"] += attendance.worked_hours
-            data["overtime_hours"] += attendance.overtime_hours
             if not attendance.check_out:
                 data["missing_checkout"] += 1
+
+        tz = pytz.timezone(self.env.user.tz or "UTC")
+        for data in weeks.values():
+            start = tz.localize(datetime.combine(data["date_from"], time.min))
+            end = tz.localize(
+                datetime.combine(data["date_to"] + timedelta(days=1), time.min)
+            )
+            employee = data["employee_id"]
+            result = employee._get_work_days_data_batch(start, end)
+            data["theoretical_hours"] = result[employee.id]["hours"]
+            data["validation_hours"] = data["worked_hours"] - data["theoretical_hours"]
+
         return list(weeks.values())
 
     def _write_sheet_semanal(self, workbook, formats, weekly_data):
@@ -362,9 +373,10 @@ class AttendanceReportWizard(models.TransientModel):
             "Semana",
             "Desde",
             "Hasta",
-            "Dias trabajados",
-            "Horas",
-            "Horas extra",
+            "Días trabajados",
+            "Real (h)",
+            "Teórico (h)",
+            "Validación (h)",
             "Sin salida",
         ]
         for col, header in enumerate(headers):
@@ -375,8 +387,8 @@ class AttendanceReportWizard(models.TransientModel):
         sheet.set_column(2, 3, 8)
         sheet.set_column(4, 5, 12)
         sheet.set_column(6, 6, 15)
-        sheet.set_column(7, 8, 11)
-        sheet.set_column(9, 9, 11)
+        sheet.set_column(7, 9, 13)
+        sheet.set_column(10, 10, 11)
 
         for row, data in enumerate(weekly_data, start=1):
             sheet.write(row, 0, data["employee"])
@@ -387,8 +399,9 @@ class AttendanceReportWizard(models.TransientModel):
             sheet.write_datetime(row, 5, data["date_to"], formats["date"])
             sheet.write_number(row, 6, len(data["days"]))
             sheet.write_number(row, 7, data["worked_hours"] / 24, formats["hours"])
-            sheet.write_number(row, 8, data["overtime_hours"] / 24, formats["hours"])
-            sheet.write_number(row, 9, data["missing_checkout"])
+            sheet.write_number(row, 8, data["theoretical_hours"] / 24, formats["hours"])
+            sheet.write_number(row, 9, data["validation_hours"] / 24, formats["hours"])
+            sheet.write_number(row, 10, data["missing_checkout"])
 
         sheet.autofilter(0, 0, len(weekly_data), len(headers) - 1)
         sheet.freeze_panes(1, 0)
