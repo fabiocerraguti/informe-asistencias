@@ -261,6 +261,7 @@ class AttendanceReportWizard(models.TransientModel):
         sheets = [
             ("Resumen", "Totales del periodo por empleado y departamento"),
             ("Semanal", "Horas de cada empleado, semana a semana"),
+            ("Ausencias", "Vacaciones, bajas y otras ausencias aprobadas"),
         ]
 
         if self.include_attendances:
@@ -374,6 +375,9 @@ class AttendanceReportWizard(models.TransientModel):
             data["theoretical_hours"] = result[employee.id]["hours"]
             data["theoretical_days"] = result[employee.id]["days"]
             data["validation_hours"] = data["worked_hours"] - data["theoretical_hours"]
+            leave = employee._get_leave_days_data_batch(start, end)
+            data["leave_hours"] = leave[employee.id]["hours"]
+            data["leave_days"] = leave[employee.id]["days"]
 
         return list(weeks.values())
 
@@ -389,6 +393,7 @@ class AttendanceReportWizard(models.TransientModel):
             "Días trabajados",
             "Real (h)",
             "Teórico (h)",
+            "Ausencias (h)",
             "Validación (h)",
             "Sin salida",
         ]
@@ -405,8 +410,9 @@ class AttendanceReportWizard(models.TransientModel):
             sheet.write_number(row, 6, len(data["days"]))
             sheet.write_number(row, 7, data["worked_hours"] / 24, formats["hours"])
             sheet.write_number(row, 8, data["theoretical_hours"] / 24, formats["hours"])
-            sheet.write_number(row, 9, data["validation_hours"] / 24, formats["hours"])
-            sheet.write_number(row, 10, data["missing_checkout"])
+            sheet.write_number(row, 9, data["leave_hours"] / 24, formats["hours"])
+            sheet.write_number(row, 10, data["validation_hours"] / 24, formats["hours"])
+            sheet.write_number(row, 11, data["missing_checkout"])
 
         sheet.autofilter(0, 0, len(weekly_data), len(headers) - 1)
         sheet.freeze_panes(1, 0)
@@ -426,6 +432,7 @@ class AttendanceReportWizard(models.TransientModel):
                     "days": 0,
                     "worked_hours": 0.0,
                     "theoretical_hours": 0.0,
+                    "leave_hours": 0.0,
                     "validation_hours": 0.0,
                     "missing_checkout": 0,
                 }
@@ -434,6 +441,7 @@ class AttendanceReportWizard(models.TransientModel):
             data["days"] += len(week["days"])
             data["worked_hours"] += week["worked_hours"]
             data["theoretical_hours"] += week["theoretical_hours"]
+            data["leave_hours"] += week["leave_hours"]
             data["validation_hours"] += week["validation_hours"]
             data["missing_checkout"] += week["missing_checkout"]
 
@@ -451,6 +459,7 @@ class AttendanceReportWizard(models.TransientModel):
             "Días trabajados",
             "Real (h)",
             "Teórico (h)",
+            "Ausencias (h)",
             "Validación (h)",
             "Sin salida",
         ]
@@ -490,8 +499,9 @@ class AttendanceReportWizard(models.TransientModel):
         sheet.write_number(row, 4, data["days"], text_format)
         sheet.write_number(row, 5, data["worked_hours"] / 24, hours_format)
         sheet.write_number(row, 6, data["theoretical_hours"] / 24, hours_format)
-        sheet.write_number(row, 7, data["validation_hours"] / 24, hours_format)
-        sheet.write_number(row, 8, data["missing_checkout"], text_format)
+        sheet.write_number(row, 7, data["leave_hours"] / 24, hours_format)
+        sheet.write_number(row, 8, data["validation_hours"] / 24, hours_format)
+        sheet.write_number(row, 9, data["missing_checkout"], text_format)
 
     def _sum_summary_rows(self, rows, label):
         total = {
@@ -502,6 +512,7 @@ class AttendanceReportWizard(models.TransientModel):
             "days": 0,
             "worked_hours": 0.0,
             "theoretical_hours": 0.0,
+            "leave_hours": 0.0,
             "validation_hours": 0.0,
             "missing_checkout": 0,
         }
@@ -510,6 +521,7 @@ class AttendanceReportWizard(models.TransientModel):
             total["days"] += data["days"]
             total["worked_hours"] += data["worked_hours"]
             total["theoretical_hours"] += data["theoretical_hours"]
+            total["leave_hours"] += data["leave_hours"]
             total["validation_hours"] += data["validation_hours"]
             total["missing_checkout"] += data["missing_checkout"]
         return total
