@@ -178,6 +178,8 @@ class AttendanceReportWizard(models.TransientModel):
 
         self._write_sheet_info(workbook, formats)
         weekly_data = self._get_weekly_data(attendances)
+        summary_data = self._get_summary_data(weekly_data)
+        self._write_sheet_resumen(workbook, formats, summary_data)
         self._write_sheet_semanal(workbook, formats, weekly_data)
         if self.include_attendances:
             self._write_sheet_fichajes(workbook, formats, attendances)
@@ -213,6 +215,17 @@ class AttendanceReportWizard(models.TransientModel):
                 {"bold": True, "font_size": 12, "font_color": "#1F3864"}
             ),
             "note": workbook.add_format({"italic": True, "font_color": "#7F7F7F"}),
+            "total": workbook.add_format(
+                {"bold": True, "bg_color": "#D9E1F2", "border": 1}
+            ),
+            "total_hours": workbook.add_format(
+                {
+                    "bold": True,
+                    "bg_color": "#D9E1F2",
+                    "border": 1,
+                    "num_format": "[h]:mm",
+                }
+            ),
         }
 
     def _write_sheet_info(self, workbook, formats):
@@ -244,8 +257,10 @@ class AttendanceReportWizard(models.TransientModel):
         sheet.write(row, 0, "Hojas del Informe", formats["section"])
 
         sheets = [
+            ("Resumen", "Totales del periodo por empleado y departamento"),
             ("Semanal", "Horas de cada empleado, semana a semana"),
         ]
+
         if self.include_attendances:
             sheets.append(("Fichajes", "Cada entrada y salida registrada en Odoo"))
 
@@ -292,13 +307,6 @@ class AttendanceReportWizard(models.TransientModel):
         for col, header in enumerate(headers):
             sheet.write(0, col, header, formats["header"])
 
-        sheet.set_column(0, 0, 25)
-        sheet.set_column(1, 1, 20)
-        sheet.set_column(2, 2, 12)
-        sheet.set_column(3, 3, 8)
-        sheet.set_column(4, 5, 8)
-        sheet.set_column(6, 7, 11)
-
         for row, attendance in enumerate(attendances, start=1):
             check_in = fields.Datetime.context_timestamp(
                 self, attendance.check_in
@@ -323,6 +331,8 @@ class AttendanceReportWizard(models.TransientModel):
         sheet.autofilter(0, 0, len(attendances), len(headers) - 1)
         sheet.freeze_panes(1, 0)
 
+        sheet.autofit()
+
     def _get_weekly_data(self, attendances):
         weeks = {}
         for attendance in attendances:
@@ -335,7 +345,7 @@ class AttendanceReportWizard(models.TransientModel):
                 weeks[key] = {
                     "employee_id": attendance.employee_id,
                     "employee": attendance.employee_id.name,
-                    "departament": attendance.employee_id.department_id.name or "",
+                    "department": attendance.employee_id.department_id.name or "",
                     "year": year,
                     "week": week,
                     "date_from": max(monday, self.date_from),
@@ -360,6 +370,7 @@ class AttendanceReportWizard(models.TransientModel):
             employee = data["employee_id"]
             result = employee._get_work_days_data_batch(start, end)
             data["theoretical_hours"] = result[employee.id]["hours"]
+            data["theoretical_days"] = result[employee.id]["days"]
             data["validation_hours"] = data["worked_hours"] - data["theoretical_hours"]
 
         return list(weeks.values())
@@ -382,17 +393,9 @@ class AttendanceReportWizard(models.TransientModel):
         for col, header in enumerate(headers):
             sheet.write(0, col, header, formats["header"])
 
-        sheet.set_column(0, 0, 25)
-        sheet.set_column(1, 1, 20)
-        sheet.set_column(2, 3, 8)
-        sheet.set_column(4, 5, 12)
-        sheet.set_column(6, 6, 15)
-        sheet.set_column(7, 9, 13)
-        sheet.set_column(10, 10, 11)
-
         for row, data in enumerate(weekly_data, start=1):
             sheet.write(row, 0, data["employee"])
-            sheet.write(row, 1, data["departament"])
+            sheet.write(row, 1, data["department"])
             sheet.write_number(row, 2, data["year"])
             sheet.write_number(row, 3, data["week"])
             sheet.write_datetime(row, 4, data["date_from"], formats["date"])
@@ -405,3 +408,106 @@ class AttendanceReportWizard(models.TransientModel):
 
         sheet.autofilter(0, 0, len(weekly_data), len(headers) - 1)
         sheet.freeze_panes(1, 0)
+
+        sheet.autofit()
+
+    def _get_summary_data(self, weekly_data):
+        summary = {}
+        for week in weekly_data:
+            employee = week["employee_id"]
+            if employee not in summary:
+                summary[employee] = {
+                    "employee": week["employee"],
+                    "department": week["department"],
+                    "hours_per_day": employee.resource_calendar_id.hours_per_day,
+                    "theoretical_days": 0,
+                    "days": 0,
+                    "worked_hours": 0.0,
+                    "theoretical_hours": 0.0,
+                    "validation_hours": 0.0,
+                    "missing_checkout": 0,
+                }
+            data = summary[employee]
+            data["theoretical_days"] += week["theoretical_days"]
+            data["days"] += len(week["days"])
+            data["worked_hours"] += week["worked_hours"]
+            data["theoretical_hours"] += week["theoretical_hours"]
+            data["validation_hours"] += week["validation_hours"]
+            data["missing_checkout"] += week["missing_checkout"]
+
+        return sorted(
+            summary.values(), key=lambda data: (data["department"], data["employee"])
+        )
+
+    def _write_sheet_resumen(self, workbook, formats, summary_data):
+        sheet = workbook.add_worksheet("Resumen")
+        headers = [
+            "Empleado",
+            "Departamento",
+            "Jornada (h/día)",
+            "Días laborables",
+            "Días trabajados",
+            "Real (h)",
+            "Teórico (h)",
+            "Validación (h)",
+            "Sin salida",
+        ]
+        for col, header in enumerate(headers):
+            sheet.write(0, col, header, formats["header"])
+
+        sheet.freeze_panes(1, 0)
+
+        departments = {}
+        for data in summary_data:
+            if data["department"] not in departments:
+                departments[data["department"]] = []
+            departments[data["department"]].append(data)
+
+        row = 1
+        for department, employees in departments.items():
+            for data in employees:
+                self._write_summary_row(sheet, row, data, formats)
+                row += 1
+            label = f"Subtotal {department or 'Sin Departamento'}"
+            subtotal = self._sum_summary_rows(employees, label)
+            self._write_summary_row(sheet, row, subtotal, formats, is_total=True)
+            row += 1
+        total = self._sum_summary_rows(summary_data, "TOTAL GENERAL")
+        self._write_summary_row(sheet, row, total, formats, is_total=True)
+
+        sheet.autofit()
+
+    def _write_summary_row(self, sheet, row, data, formats, is_total=False):
+        text_format = formats["total"] if is_total else None
+        hours_format = formats["total_hours"] if is_total else formats["hours"]
+
+        sheet.write(row, 0, data["employee"], text_format)
+        sheet.write(row, 1, data["department"], text_format)
+        sheet.write(row, 2, data["hours_per_day"] or "", text_format)
+        sheet.write_number(row, 3, data["theoretical_days"], text_format)
+        sheet.write_number(row, 4, data["days"], text_format)
+        sheet.write_number(row, 5, data["worked_hours"] / 24, hours_format)
+        sheet.write_number(row, 6, data["theoretical_hours"] / 24, hours_format)
+        sheet.write_number(row, 7, data["validation_hours"] / 24, hours_format)
+        sheet.write_number(row, 8, data["missing_checkout"], text_format)
+
+    def _sum_summary_rows(self, rows, label):
+        total = {
+            "employee": label,
+            "department": "",
+            "hours_per_day": "",
+            "theoretical_days": 0,
+            "days": 0,
+            "worked_hours": 0.0,
+            "theoretical_hours": 0.0,
+            "validation_hours": 0.0,
+            "missing_checkout": 0,
+        }
+        for data in rows:
+            total["theoretical_days"] += data["theoretical_days"]
+            total["days"] += data["days"]
+            total["worked_hours"] += data["worked_hours"]
+            total["theoretical_hours"] += data["theoretical_hours"]
+            total["validation_hours"] += data["validation_hours"]
+            total["missing_checkout"] += data["missing_checkout"]
+        return total
