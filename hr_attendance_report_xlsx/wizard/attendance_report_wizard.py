@@ -181,6 +181,8 @@ class AttendanceReportWizard(models.TransientModel):
         summary_data = self._get_summary_data(weekly_data)
         self._write_sheet_resumen(workbook, formats, summary_data)
         self._write_sheet_semanal(workbook, formats, weekly_data)
+        leaves = self._get_leaves()
+        self._write_sheet_ausencias(workbook, formats, leaves)
         if self.include_attendances:
             self._write_sheet_fichajes(workbook, formats, attendances)
 
@@ -511,3 +513,56 @@ class AttendanceReportWizard(models.TransientModel):
             total["validation_hours"] += data["validation_hours"]
             total["missing_checkout"] += data["missing_checkout"]
         return total
+
+    def _get_leaves(self):
+        domain = [
+            ("state", "=", "validate"),
+            ("request_date_from", "<=", self.date_to),
+            ("request_date_to", ">=", self.date_from),
+        ]
+        if self.employee_ids:
+            domain.append(("employee_id", "in", self.employee_ids.ids))
+        return self.env["hr.leave"].search(
+            domain, order="employee_id, request_date_from"
+        )
+
+    def _write_sheet_ausencias(self, workbook, formats, leaves):
+        sheet = workbook.add_worksheet("Ausencias")
+        rows = []
+        for leave in leaves:
+            rows.append(
+                [
+                    leave.employee_id.name,
+                    leave.department_id.name or "",
+                    leave.holiday_status_id.name,
+                    leave.request_date_from,
+                    leave.request_date_to,
+                    leave.number_of_days,
+                    leave.number_of_hours / 24,
+                    "Sí" if leave.holiday_status_id.time_type == "leave" else "No",
+                ]
+            )
+
+        sheet.add_table(
+            0,
+            0,
+            max(len(rows), 1),
+            7,
+            {
+                "data": rows,
+                "style": "Tabla Style Medium 2",
+                "columns": [
+                    {"header": "Empleado"},
+                    {"header": "Departamento"},
+                    {"header": "Tipo"},
+                    {"header": "Desde", "format": formats["date"]},
+                    {"header": "Hasta", "format": formats["date"]},
+                    {"header": " Días"},
+                    {"header": "Horas", "format": formats["hours"]},
+                    {"header": "¿Descuenta del teórico?"},
+                ],
+            },
+        )
+
+        sheet.freeze_panes(1, 0)
+        sheet.autofit()
