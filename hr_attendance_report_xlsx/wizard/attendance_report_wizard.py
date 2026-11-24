@@ -336,27 +336,46 @@ class AttendanceReportWizard(models.TransientModel):
 
         sheet.autofit()
 
+    def _get_report_employees(self):
+        if self.employee_ids:
+            return self.employee_ids
+        return self.env["hr.employee"].search(
+            [("resource_calendar_id", "!=", False)], order="name"
+        )
+
+    def _new_week_row(self, employee, year, week):
+        monday = date.fromisocalendar(year, week, 1)
+        return {
+            "employee_id": employee,
+            "employee": employee.name,
+            "department": employee.department_id.name or "",
+            "year": year,
+            "week": week,
+            "date_from": max(monday, self.date_from),
+            "date_to": min(monday + timedelta(days=6), self.date_to),
+            "days": set(),
+            "worked_hours": 0.0,
+            "missing_checkout": 0,
+        }
+
     def _get_weekly_data(self, attendances):
         weeks = {}
+
+        for employee in self._get_report_employees():
+            monday = self.date_from - timedelta(days=self.date_from.weekday())
+            while monday <= self.date_to:
+                year, week, _weekday = monday.isocalendar()
+                key = (employee, year, week)
+                weeks[key] = self._new_week_row(employee, year, week)
+                monday += timedelta(days=7)
+
         for attendance in attendances:
             check_in = fields.Datetime.context_timestamp(self, attendance.check_in)
             year, week, _weekday = check_in.isocalendar()
             key = (attendance.employee_id, year, week)
 
             if key not in weeks:
-                monday = date.fromisocalendar(year, week, 1)
-                weeks[key] = {
-                    "employee_id": attendance.employee_id,
-                    "employee": attendance.employee_id.name,
-                    "department": attendance.employee_id.department_id.name or "",
-                    "year": year,
-                    "week": week,
-                    "date_from": max(monday, self.date_from),
-                    "date_to": min(monday + timedelta(days=6), self.date_to),
-                    "days": set(),
-                    "worked_hours": 0.0,
-                    "missing_checkout": 0,
-                }
+                weeks[key] = self._new_week_row(attendance.employee_id, year, week)
 
             data = weeks[key]
             data["days"].add(check_in.date())
@@ -365,19 +384,32 @@ class AttendanceReportWizard(models.TransientModel):
                 data["missing_checkout"] += 1
 
         tz = pytz.timezone(self.env.user.tz or "UTC")
+
+        by_week = {}
+
         for data in weeks.values():
-            start = tz.localize(datetime.combine(data["date_from"], time.min))
-            end = tz.localize(
-                datetime.combine(data["date_to"] + timedelta(days=1), time.min)
+            week_key = (data["date_from"], data["date_to"])
+            if week_key not in by_week:
+                by_week[week_key] = []
+            by_week[week_key].append(data)
+
+        for (date_from, date_to), rows in by_week.items():
+            start = tz.localize(datetime.combine(date_from, time.min))
+            end = tz.localize(datetime.combine(date_to + timedelta(days=1), time.min))
+            employees = self.env["hr.employee"].browse(
+                [data["employee_id"].id for data in rows]
             )
-            employee = data["employee_id"]
-            result = employee._get_work_days_data_batch(start, end)
-            data["theoretical_hours"] = result[employee.id]["hours"]
-            data["theoretical_days"] = result[employee.id]["days"]
-            data["validation_hours"] = data["worked_hours"] - data["theoretical_hours"]
-            leave = employee._get_leave_days_data_batch(start, end)
-            data["leave_hours"] = leave[employee.id]["hours"]
-            data["leave_days"] = leave[employee.id]["days"]
+            result = employees._get_work_days_data_batch(start, end)
+            leave = employees._get_leave_days_data_batch(start, end)
+            for data in rows:
+                employee = data["employee_id"]
+                data["theoretical_hours"] = result[employee.id]["hours"]
+                data["theoretical_days"] = result[employee.id]["days"]
+                data["validation_hours"] = (
+                    data["worked_hours"] - data["theoretical_hours"]
+                )
+                data["leave_hours"] = leave[employee.id]["hours"]
+                data["leave_days"] = leave[employee.id]["days"]
 
         return list(weeks.values())
 
