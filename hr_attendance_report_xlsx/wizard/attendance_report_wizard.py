@@ -178,11 +178,13 @@ class AttendanceReportWizard(models.TransientModel):
 
         self._write_sheet_info(workbook, formats)
         weekly_data = self._get_weekly_data(attendances)
+        incidents = self._get_incidents(attendances)
         summary_data = self._get_summary_data(weekly_data)
         self._write_sheet_resumen(workbook, formats, summary_data)
         self._write_sheet_semanal(workbook, formats, weekly_data)
         leaves = self._get_leaves()
         self._write_sheet_ausencias(workbook, formats, leaves)
+        self._write_sheet_incidencias(workbook, formats, incidents)
         if self.include_attendances:
             self._write_sheet_fichajes(workbook, formats, attendances)
 
@@ -203,7 +205,12 @@ class AttendanceReportWizard(models.TransientModel):
     def _get_xlsx_formats(self, workbook):
         return {
             "header": workbook.add_format(
-                {"bold": True, "bg_color": "#D9D9D9", "border": 1}
+                {
+                    "bold": True,
+                    "bg_color": "#D9D9D9",
+                    "border": 1,
+                    "font_color": "#000000",
+                }
             ),
             "date": workbook.add_format({"num_format": "dd/mm/yyyy"}),
             "time": workbook.add_format({"num_format": "hh:mm"}),
@@ -262,6 +269,10 @@ class AttendanceReportWizard(models.TransientModel):
             ("Resumen", "Totales del periodo por empleado y departamento"),
             ("Semanal", "Horas de cada empleado, semana a semana"),
             ("Ausencias", "Vacaciones, bajas y otras ausencias aprobadas"),
+            (
+                "Incidencias",
+                "Situaciones a revisar: fichajes sin salida, días sin fichar…",
+            ),
         ]
 
         if self.include_attendances:
@@ -502,8 +513,6 @@ class AttendanceReportWizard(models.TransientModel):
         for col, header in enumerate(headers):
             sheet.write(0, col, header, formats["header"])
 
-        sheet.freeze_panes(1, 0)
-
         departments = {}
         for data in summary_data:
             if data["department"] not in departments:
@@ -522,6 +531,7 @@ class AttendanceReportWizard(models.TransientModel):
         total = self._sum_summary_rows(summary_data, "TOTAL GENERAL")
         self._write_summary_row(sheet, row, total, formats, is_total=True)
 
+        sheet.freeze_panes(1, 0)
         sheet.autofit()
 
     def _write_summary_row(self, sheet, row, data, formats, is_total=False):
@@ -576,6 +586,20 @@ class AttendanceReportWizard(models.TransientModel):
 
     def _write_sheet_ausencias(self, workbook, formats, leaves):
         sheet = workbook.add_worksheet("Ausencias")
+        headers = [
+            "Empleado",
+            "Departamento",
+            "Tipo",
+            "Desde",
+            "Hasta",
+            "Días",
+            "Horas",
+            "¿Decuenta del teórico",
+        ]
+        columns = [{"header": h, "header_format": formats["header"]} for h in headers]
+        columns[3]["format"] = formats["date"]
+        columns[4]["format"] = formats["date"]
+        columns[6]["format"] = formats["hours"]
         rows = []
         for leave in leaves:
             rows.append(
@@ -595,22 +619,51 @@ class AttendanceReportWizard(models.TransientModel):
             0,
             0,
             max(len(rows), 1),
-            7,
-            {
-                "data": rows,
-                "style": "Tabla Style Medium 2",
-                "columns": [
-                    {"header": "Empleado"},
-                    {"header": "Departamento"},
-                    {"header": "Tipo"},
-                    {"header": "Desde", "format": formats["date"]},
-                    {"header": "Hasta", "format": formats["date"]},
-                    {"header": " Días"},
-                    {"header": "Horas", "format": formats["hours"]},
-                    {"header": "¿Descuenta del teórico?"},
-                ],
-            },
+            len(headers) - 1,
+            {"data": rows, "style": "Table Style Medium 2", "columns": columns},
         )
 
+        sheet.freeze_panes(1, 0)
+        sheet.autofit()
+
+    def _get_incidents(self, attendances):
+        incidents = []
+        for attendance in attendances:
+            if not attendance.check_out:
+                check_in = fields.Datetime.context_timestamp(self, attendance.check_in)
+                incidents.append(
+                    {
+                        "employee": attendance.employee_id.name,
+                        "department": attendance.employee_id.department_id.name or "",
+                        "date": check_in.date(),
+                        "type": "Fichaje sin salida",
+                        "detail": f"Entrada a las {check_in:%H:%m} sin salida",
+                    }
+                )
+        return incidents
+
+    def _write_sheet_incidencias(self, workbook, formats, incidents):
+        sheet = workbook.add_worksheet("Incidencias")
+        headers = ["Empleado", "Departamento", "Fecha", "Tipo", "Detalle"]
+        columns = [{"header": h, "header_format": formats["header"]} for h in headers]
+        columns[2]["format"] = formats["date"]
+        rows = []
+        for incident in incidents:
+            rows.append(
+                [
+                    incident["employee"],
+                    incident["department"],
+                    incident["date"],
+                    incident["type"],
+                    incident["detail"],
+                ]
+            )
+        sheet.add_table(
+            0,
+            0,
+            max(len(rows), 1),
+            len(headers) - 1,
+            {"data": rows, "style": "Table Style Medium 2", "columns": columns},
+        )
         sheet.freeze_panes(1, 0)
         sheet.autofit()
