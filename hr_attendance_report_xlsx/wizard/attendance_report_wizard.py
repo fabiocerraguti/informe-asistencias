@@ -181,7 +181,7 @@ class AttendanceReportWizard(models.TransientModel):
         incidents = self._get_incidents(attendances)
         summary_data = self._get_summary_data(weekly_data)
         self._write_sheet_resumen(workbook, formats, summary_data)
-        self._write_sheet_semanal(workbook, formats, weekly_data)
+        self._write_sheet_period(workbook, formats, weekly_data, "week")
         leaves = self._get_leaves()
         self._write_sheet_ausencias(workbook, formats, leaves)
         self._write_sheet_incidencias(workbook, formats, incidents)
@@ -429,13 +429,14 @@ class AttendanceReportWizard(models.TransientModel):
 
         return list(weeks.values())
 
-    def _write_sheet_semanal(self, workbook, formats, weekly_data):
-        sheet = workbook.add_worksheet("Semanal")
+    def _write_sheet_period(self, workbook, formats, period_data, group):
+        is_week = group == "week"
+        sheet = workbook.add_worksheet("Semanal" if is_week else "Mensual")
         headers = [
             "Empleado",
             "Departamento",
             "Año",
-            "Semana",
+            "Semana" if is_week else "Mes",
             "Desde",
             "Hasta",
             "Días trabajados",
@@ -448,11 +449,11 @@ class AttendanceReportWizard(models.TransientModel):
         for col, header in enumerate(headers):
             sheet.write(0, col, header, formats["header"])
 
-        for row, data in enumerate(weekly_data, start=1):
+        for row, data in enumerate(period_data, start=1):
             sheet.write(row, 0, data["employee"])
             sheet.write(row, 1, data["department"])
             sheet.write_number(row, 2, data["year"])
-            sheet.write_number(row, 3, data["week"])
+            sheet.write_number(row, 3, data["week"] if is_week else data["month"])
             sheet.write_datetime(row, 4, data["date_from"], formats["date"])
             sheet.write_datetime(row, 5, data["date_to"], formats["date"])
             sheet.write_number(row, 6, len(data["days"]))
@@ -462,7 +463,7 @@ class AttendanceReportWizard(models.TransientModel):
             sheet.write_number(row, 10, data["validation_hours"] / 24, formats["hours"])
             sheet.write_number(row, 11, data["missing_checkout"])
 
-        sheet.autofilter(0, 0, len(weekly_data), len(headers) - 1)
+        sheet.autofilter(0, 0, len(period_data), len(headers) - 1)
         sheet.freeze_panes(1, 0)
 
         sheet.autofit()
