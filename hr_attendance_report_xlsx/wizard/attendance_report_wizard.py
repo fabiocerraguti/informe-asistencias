@@ -167,6 +167,11 @@ class AttendanceReportWizard(models.TransientModel):
             domain.append(("employee_id", "in", self.employee_ids.ids))
         return domain
 
+    def _show_monthly(self):
+        first_month = (self.date_from.year, self.date_from.month)
+        last_month = (self.date_to.year, self.date_to.month)
+        return self.period != "week" and first_month != last_month
+
     def action_export_excel(self):
         self.ensure_one()
         attendances = self.env["hr.attendance"].search(
@@ -176,13 +181,17 @@ class AttendanceReportWizard(models.TransientModel):
         workbook = xlsxwriter.Workbook(output, {"in_memory": True, "date_1904": True})
         formats = self._get_xlsx_formats(workbook)
 
-        self._write_sheet_info(workbook, formats)
         weekly_data = self._get_period_data(attendances)
-        incidents = self._get_incidents(attendances)
         summary_data = self._get_summary_data(weekly_data)
+        leaves = self._get_leaves()
+        incidents = self._get_incidents(attendances)
+
+        self._write_sheet_info(workbook, formats)
         self._write_sheet_resumen(workbook, formats, summary_data)
         self._write_sheet_period(workbook, formats, weekly_data, "week")
-        leaves = self._get_leaves()
+        if self._show_monthly():
+            monthly_data = self._get_period_data(attendances, "month")
+            self._write_sheet_period(workbook, formats, monthly_data, "month")
         self._write_sheet_ausencias(workbook, formats, leaves)
         self._write_sheet_incidencias(workbook, formats, incidents)
         if self.include_attendances:
