@@ -177,7 +177,7 @@ class AttendanceReportWizard(models.TransientModel):
         formats = self._get_xlsx_formats(workbook)
 
         self._write_sheet_info(workbook, formats)
-        weekly_data = self._get_weekly_data(attendances)
+        weekly_data = self._get_period_data(attendances)
         incidents = self._get_incidents(attendances)
         summary_data = self._get_summary_data(weekly_data)
         self._write_sheet_resumen(workbook, formats, summary_data)
@@ -354,39 +354,40 @@ class AttendanceReportWizard(models.TransientModel):
             [("resource_calendar_id", "!=", False)], order="name"
         )
 
-    def _new_week_row(self, employee, year, week):
-        monday = date.fromisocalendar(year, week, 1)
+    def _new_row(self, employee, start, group):
+        end = date_utils.end_of(start, group)
+        date_from = max(start, self.date_from)
+        year, week, _weekday = date_from.isocalendar()
         return {
             "employee_id": employee,
             "employee": employee.name,
             "department": employee.department_id.name or "",
-            "year": year,
+            "year": year if group == "week" else date_from.year,
             "week": week,
-            "date_from": max(monday, self.date_from),
-            "date_to": min(monday + timedelta(days=6), self.date_to),
+            "month": date_from.month,
+            "date_from": date_from,
+            "date_to": min(end, self.date_to),
             "days": set(),
             "worked_hours": 0.0,
             "missing_checkout": 0,
         }
 
-    def _get_weekly_data(self, attendances):
+    def _get_period_data(self, attendances, group="week"):
         weeks = {}
 
         for employee in self._get_report_employees():
-            monday = self.date_from - timedelta(days=self.date_from.weekday())
-            while monday <= self.date_to:
-                year, week, _weekday = monday.isocalendar()
-                key = (employee, year, week)
-                weeks[key] = self._new_week_row(employee, year, week)
-                monday += timedelta(days=7)
+            start = date_utils.start_of(self.date_from, group)
+            while start <= self.date_to:
+                weeks[(employee, start)] = self._new_row(employee, start, group)
+                start = date_utils.end_of(start, group) + timedelta(days=1)
 
         for attendance in attendances:
             check_in = fields.Datetime.context_timestamp(self, attendance.check_in)
-            year, week, _weekday = check_in.isocalendar()
-            key = (attendance.employee_id, year, week)
+            start = date_utils.start_of(check_in.date(), group)
+            key = (attendance.employee_id, start)
 
             if key not in weeks:
-                weeks[key] = self._new_week_row(attendance.employee_id, year, week)
+                weeks[key] = self._new_row(attendance.employee_id, start, group)
 
             data = weeks[key]
             data["days"].add(check_in.date())
@@ -572,9 +573,9 @@ class AttendanceReportWizard(models.TransientModel):
             total["missing_checkout"] += data["missing_checkout"]
         return total
 
-    def _get_leaves(self):
+    def _get_leaves(self, states=("validate",)):
         domain = [
-            ("state", "=", "validate"),
+            ("state", "in", states),
             ("request_date_from", "<=", self.date_to),
             ("request_date_to", ">=", self.date_from),
         ]
@@ -637,9 +638,22 @@ class AttendanceReportWizard(models.TransientModel):
                         "department": attendance.employee_id.department_id.name or "",
                         "date": check_in.date(),
                         "type": "Fichaje sin salida",
-                        "detail": f"Entrada a las {check_in:%H:%m} sin salida",
+                        "detail": f"Entrada a las {check_in:%H:%M} sin salida",
                     }
                 )
+
+        for leave in self._get_leaves(states=("confirm", "validate1")):
+            incidents.append(
+                {
+                    "employee": leave.employee_id.name,
+                    "department": leave.department_id.name or "",
+                    "date": leave.request_date_from,
+                    "type": "Ausencia pendiente",
+                    "detail": f"{leave.holiday_status_id.name} del "
+                    f"{leave.request_date_from:%d/%m} al "
+                    f"{leave.request_date_to:%d/%m} sin aprobar",
+                }
+            )
         return incidents
 
     def _write_sheet_incidencias(self, workbook, formats, incidents):
