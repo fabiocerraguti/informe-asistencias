@@ -400,7 +400,11 @@ class AttendanceReportWizard(models.TransientModel):
                 [data["employee_id"].id for data in rows]
             )
             result = employees._get_work_days_data_batch(start, end)
-            leave = employees._get_leave_days_data_batch(start, end)
+            leave = employees._get_leave_days_data_batch(
+                start,
+                end,
+                domain=[("time_type", "=", "leave"), ("holiday_id", "!=", False)],
+            )
             for data in rows:
                 employee = data["employee_id"]
                 data["theoretical_hours"] = result[employee.id]["hours"]
