@@ -229,6 +229,7 @@ class AttendanceReportWizard(models.TransientModel):
                     "border": 1,
                     "align": "center",
                     "valign": "vcenter",
+                    "text_wrap": True,
                 }
             ),
             "header_month": workbook.add_format(
@@ -247,7 +248,9 @@ class AttendanceReportWizard(models.TransientModel):
             "warning": workbook.add_format(
                 {"bg_color": "#FCE4D6", "font_color": "#C55A11", "bold": True}
             ),
-            "title": workbook.add_format({"bold": True, "font_size": 16}),
+            "title": workbook.add_format(
+                {"bold": True, "font_size": 18, "font_color": "#1F3863"}
+            ),
             "label": workbook.add_format({"bold": True}),
             "section": workbook.add_format(
                 {"bold": True, "font_size": 12, "font_color": "#1F3864"}
@@ -266,6 +269,28 @@ class AttendanceReportWizard(models.TransientModel):
             ),
             "negative": workbook.add_format({"bold": True, "font_color": "#9C0006"}),
             "positive": workbook.add_format({"bold": True, "font_color": "#006100"}),
+            "subtitle": workbook.add_format({"font_color": "#595959"}),
+            "cell": workbook.add_format({"border": 1}),
+            "cell_hours": workbook.add_format({"border": 1, "num_format": "[h]:mm"}),
+            "band": workbook.add_format({"border": 1, "bg_color": "#E7E6E6"}),
+            "band_hours": workbook.add_format(
+                {"border": 1, "bg_color": "#E7E6E6", "num_format": "[h]:mm"}
+            ),
+            "grand_total": workbook.add_format(
+                {"bold": True, "border": 1, "bg_color": "#B4C6E7"}
+            ),
+            "grand_total_hours": workbook.add_format(
+                {
+                    "bold": True,
+                    "border": 1,
+                    "bg_color": "#B4C6E7",
+                    "num_format": "[h]:mm",
+                }
+            ),
+            "cell_date": workbook.add_format({"border": 1, "num_format": "dd/mm/yyyy"}),
+            "band_date": workbook.add_format(
+                {"border": 1, "bg_color": "#F2F2F2", "num_format": "dd/mm/yyyy"}
+            ),
         }
 
     def _write_sheet_info(self, workbook, formats):
@@ -481,27 +506,56 @@ class AttendanceReportWizard(models.TransientModel):
             "Validación (h)",
             "Sin salida",
         ]
+        sheet.write(0, 0, "Detalle semanal", formats["title"])
+        sheet.write(
+            1, 0, "Por empleado y semana, de lunes a domingo", formats["subtitle"]
+        )
+        sheet.set_row(3, 30)
         for col, header in enumerate(headers):
-            sheet.write(0, col, header, formats["header"])
+            sheet.write(3, col, header, formats["header_dark"])
 
-        for row, data in enumerate(weekly_data, start=1):
-            sheet.write(row, 0, data["employee"])
-            sheet.write(row, 1, data["department"])
-            sheet.write_number(row, 2, data["year"])
-            sheet.write_number(row, 3, data["week"])
-            sheet.write_datetime(row, 4, data["date_from"], formats["date"])
-            sheet.write_datetime(row, 5, data["date_to"], formats["date"])
-            sheet.write_number(row, 6, len(data["days"]))
-            sheet.write_number(row, 7, data["worked_hours"] / 24, formats["hours"])
-            sheet.write_number(row, 8, data["theoretical_hours"] / 24, formats["hours"])
-            sheet.write_number(row, 9, data["leave_hours"] / 24, formats["hours"])
-            sheet.write_number(row, 10, data["validation_hours"] / 24, formats["hours"])
-            sheet.write_number(row, 11, data["missing_checkout"])
+        style = "band"
+        previous_employee = None
+        for row, data in enumerate(weekly_data, start=4):
+            if data["employee_id"] != previous_employee:
+                style = "cell" if style == "band" else "band"
+                previous_employee = data["employee_id"]
+            text = formats[style]
+            date = formats[f"{style}_date"]
+            hours = formats[f"{style}_hours"]
+            sheet.write(row, 0, data["employee"], text)
+            sheet.write(row, 1, data["department"], text)
+            sheet.write_number(row, 2, data["year"], text)
+            sheet.write_number(row, 3, data["week"], text)
+            sheet.write_datetime(row, 4, data["date_from"], date)
+            sheet.write_datetime(row, 5, data["date_to"], date)
+            sheet.write_number(row, 6, len(data["days"]), text)
+            sheet.write_number(row, 7, data["worked_hours"] / 24, hours)
+            sheet.write_number(row, 8, data["theoretical_hours"] / 24, hours)
+            sheet.write_number(row, 9, data["leave_hours"] / 24, hours)
+            sheet.write_number(row, 10, data["validation_hours"] / 24, hours)
+            sheet.write_number(row, 11, data["missing_checkout"], text)
+
+        last_row = 3 + len(weekly_data)
+        for criteria, color in (("<", "negative"), (">", "positive")):
+            sheet.conditional_format(
+                4,
+                10,
+                last_row,
+                10,
+                {
+                    "type": "cell",
+                    "criteria": criteria,
+                    "value": 0,
+                    "format": formats[color],
+                },
+            )
 
         sheet.hide_gridlines(2)
-        sheet.autofilter(0, 0, len(weekly_data), len(headers) - 1)
-        sheet.freeze_panes(1, 0)
+        sheet.autofilter(3, 0, last_row, len(headers) - 1)
         sheet.autofit()
+        sheet.set_column(0, 0, 22)
+        sheet.freeze_panes(4, 0)
 
     def _write_sheet_mensual(self, workbook, formats, monthly_data):
         sheet = workbook.add_worksheet("Mensual")
@@ -527,25 +581,28 @@ class AttendanceReportWizard(models.TransientModel):
             col = 2 + index * 4
             sheet.merge_range(3, col, 3, col + 3, label, header_format)
             for offset, sub in enumerate(
-                ["Real", "Ausencias", "Teórico", "Validación"]
+                ["Real", "Teórico", "Ausencias", "Validación"]
             ):
                 sheet.write(4, col + offset, sub, header_format)
 
-        keys = ["worked_hours", "leave_hours", "theoretical_hours", "validation_hours"]
+        keys = ["worked_hours", "theoretical_hours", "leave_hours", "validation_hours"]
         grand_total = [0.0] * (len(blocks) * 4)
         row = 5
-        for employee in sorted(
-            employees, key=lambda e: (e.department_id.name or "", e.name)
+        for index, employee in enumerate(
+            sorted(employees, key=lambda e: (e.department_id.name or "", e.name))
         ):
-            sheet.write(row, 0, employee.name)
-            sheet.write(row, 1, employee.department_id.name or "")
+            style = "band" if index % 2 else "cell"
+            text = formats[style]
+            hours = formats[f"{style}_hours"]
+            sheet.write(row, 0, employee.name, text)
+            sheet.write(row, 1, employee.department_id.name or "", text)
             values = []
             for month in months:
                 data = employees[employee].get(month, {})
                 values += [data.get(key, 0.0) for key in keys]
             values += [sum(values[i::4]) for i in range(4)]
             for offset, value in enumerate(values):
-                sheet.write_number(row, 2 + offset, value / 24, formats["hours"])
+                sheet.write_number(row, 2 + offset, value / 24, hours)
             grand_total = [
                 total + value for total, value in zip(grand_total, values, strict=False)
             ]
@@ -572,6 +629,7 @@ class AttendanceReportWizard(models.TransientModel):
                     },
                 )
 
+        sheet.autofilter(4, 0, row - 1, 1 + len(blocks) * 4)
         sheet.hide_gridlines(2)
         sheet.autofit()
         sheet.set_column(0, 0, 22)
@@ -621,8 +679,17 @@ class AttendanceReportWizard(models.TransientModel):
             "Validación (h)",
             "Sin salida",
         ]
+        sheet.write(0, 0, "Resumen por empleado", formats["title"])
+        sheet.write(
+            1,
+            0,
+            "Totales del periodo agrupados por departamento · "
+            "Validación = Real − Teórico",
+            formats["subtitle"],
+        )
+        sheet.set_row(3, 30)
         for col, header in enumerate(headers):
-            sheet.write(0, col, header, formats["header"])
+            sheet.write(3, col, header, formats["header_dark"])
 
         departments = {}
         for data in summary_data:
@@ -630,25 +697,27 @@ class AttendanceReportWizard(models.TransientModel):
                 departments[data["department"]] = []
             departments[data["department"]].append(data)
 
-        row = 1
+        row = 4
         for department, employees in departments.items():
-            for data in employees:
-                self._write_summary_row(sheet, row, data, formats)
+            for index, data in enumerate(employees):
+                style = "band" if index % 2 else "cell"
+                self._write_summary_row(sheet, row, data, formats, style)
                 row += 1
             label = f"Subtotal {department or 'Sin Departamento'}"
             subtotal = self._sum_summary_rows(employees, label)
-            self._write_summary_row(sheet, row, subtotal, formats, is_total=True)
+            self._write_summary_row(sheet, row, subtotal, formats, "total")
             row += 1
         total = self._sum_summary_rows(summary_data, "TOTAL GENERAL")
-        self._write_summary_row(sheet, row, total, formats, is_total=True)
+        self._write_summary_row(sheet, row, total, formats, "grand_total")
 
         sheet.hide_gridlines(2)
-        sheet.freeze_panes(1, 0)
         sheet.autofit()
+        sheet.set_column(0, 0, 26)
+        sheet.freeze_panes(4, 0)
 
-    def _write_summary_row(self, sheet, row, data, formats, is_total=False):
-        text_format = formats["total"] if is_total else None
-        hours_format = formats["total_hours"] if is_total else formats["hours"]
+    def _write_summary_row(self, sheet, row, data, formats, style="cell"):
+        text_format = formats[style]
+        hours_format = formats[f"{style}_hours"]
 
         sheet.write(row, 0, data["employee"], text_format)
         sheet.write(row, 1, data["department"], text_format)
@@ -706,9 +775,11 @@ class AttendanceReportWizard(models.TransientModel):
             "Hasta",
             "Días",
             "Horas",
-            "¿Decuenta del teórico",
+            "¿Descuenta del teórico",
         ]
-        columns = [{"header": h, "header_format": formats["header"]} for h in headers]
+        columns = [
+            {"header": h, "header_format": formats["header_dark"]} for h in headers
+        ]
         columns[3]["format"] = formats["date"]
         columns[4]["format"] = formats["date"]
         columns[6]["format"] = formats["hours"]
@@ -727,17 +798,22 @@ class AttendanceReportWizard(models.TransientModel):
                 ]
             )
 
+        sheet.write(0, 0, "Ausencias", formats["title"])
+        sheet.write(1, 0, "Ausencias aprobadas del periodo", formats["subtitle"])
+        sheet.set_row(3, 30)
+
         sheet.add_table(
+            3,
             0,
-            0,
-            max(len(rows), 1),
+            3 + max(len(rows), 1),
             len(headers) - 1,
-            {"data": rows, "style": "Table Style Medium 2", "columns": columns},
+            {"data": rows, "style": "Table Style Light 1", "columns": columns},
         )
 
         sheet.hide_gridlines(2)
-        sheet.freeze_panes(1, 0)
         sheet.autofit()
+        sheet.set_column(0, 0, 22)
+        sheet.freeze_panes(4, 0)
 
     def _get_incidents(self, attendances):
         incidents = []
@@ -771,7 +847,9 @@ class AttendanceReportWizard(models.TransientModel):
     def _write_sheet_incidencias(self, workbook, formats, incidents):
         sheet = workbook.add_worksheet("Incidencias")
         headers = ["Empleado", "Departamento", "Fecha", "Tipo", "Detalle"]
-        columns = [{"header": h, "header_format": formats["header"]} for h in headers]
+        columns = [
+            {"header": h, "header_format": formats["header_dark"]} for h in headers
+        ]
         columns[2]["format"] = formats["date"]
         rows = []
         for incident in incidents:
@@ -784,14 +862,18 @@ class AttendanceReportWizard(models.TransientModel):
                     incident["detail"],
                 ]
             )
+        sheet.write(0, 0, "Incidencias", formats["title"])
+        sheet.write(1, 0, "Situaciones a revisar en el periodo", formats["subtitle"])
+        sheet.set_row(3, 30)
         sheet.add_table(
+            3,
             0,
-            0,
-            max(len(rows), 1),
+            3 + max(len(rows), 1),
             len(headers) - 1,
-            {"data": rows, "style": "Table Style Medium 2", "columns": columns},
+            {"data": rows, "style": "Table Style Light 1", "columns": columns},
         )
 
         sheet.hide_gridlines(2)
-        sheet.freeze_panes(1, 0)
         sheet.autofit()
+        sheet.set_column(0, 0, 22)
+        sheet.freeze_panes(4, 0)
