@@ -246,7 +246,31 @@ class AttendanceReportWizard(models.TransientModel):
             "time": workbook.add_format({"num_format": "hh:mm"}),
             "hours": workbook.add_format({"num_format": "[h]:mm"}),
             "warning": workbook.add_format(
-                {"bg_color": "#FCE4D6", "font_color": "#C55A11", "bold": True}
+                {"bold": True, "font_color": "#C55A11", "border": 1}
+            ),
+            "warning_date": workbook.add_format(
+                {
+                    "bold": True,
+                    "font_color": "#C55A11",
+                    "border": 1,
+                    "num_format": "dd/mm/yyyy",
+                }
+            ),
+            "warning_time": workbook.add_format(
+                {
+                    "bold": True,
+                    "font_color": "#C55A11",
+                    "border": 1,
+                    "num_format": "hh:mm",
+                }
+            ),
+            "warning_hours": workbook.add_format(
+                {
+                    "bold": True,
+                    "font_color": "#C55A11",
+                    "border": 1,
+                    "num_format": "[h]:mm",
+                }
             ),
             "title": workbook.add_format(
                 {"bold": True, "font_size": 18, "font_color": "#1F3863"}
@@ -291,14 +315,18 @@ class AttendanceReportWizard(models.TransientModel):
             "band_date": workbook.add_format(
                 {"border": 1, "bg_color": "#F2F2F2", "num_format": "dd/mm/yyyy"}
             ),
+            "cell_time": workbook.add_format({"border": 1, "num_format": "hh:mm"}),
+            "band_time": workbook.add_format(
+                {"border": 1, "bg_color": "#E7E6E6", "num_format": "hh:mm"}
+            ),
         }
 
     def _write_sheet_info(self, workbook, formats):
         sheet = workbook.add_worksheet("Info")
         sheet.set_column(0, 0, 20)
-        sheet.set_column(1, 1, 60)
+        sheet.set_column(1, 1, 95)
 
-        sheet.write(0, 0, "Informe de Asistencias", formats["title"])
+        sheet.write(0, 0, "Informe de asistencias", formats["title"])
         period_label = dict(self._fields["period"].selection)[self.period]
         employees = ", ".join(self.employee_ids.mapped("name")) or "Todos"
         now = fields.Datetime.context_timestamp(self, fields.Datetime.now())
@@ -307,19 +335,22 @@ class AttendanceReportWizard(models.TransientModel):
             f"{period_label}: " f"{self.date_from:%d/%m/%Y} - {self.date_to:%d/%m/%Y}"
         )
 
+        sheet.write(2, 0, "Filtros aplicados", formats["section"])
         rows = [
             ("Periodo", period_text),
             ("Empleados", employees),
+            ("Detalle de fichajes", "Sí" if self.include_attendances else "No"),
             ("Generado el", f"{now:%d/%m/%Y %H:%M}"),
             ("Generado por", self.env.user.name),
         ]
 
-        for row, (label, value) in enumerate(rows, start=2):
+        for row, (label, value) in enumerate(rows, start=3):
             sheet.write(row, 0, label, formats["label"])
             sheet.write(row, 1, value)
 
-        row = 2 + len(rows) + 1
-        sheet.write(row, 0, "Hojas del Informe", formats["section"])
+        row = 3 + len(rows) + 1
+
+        sheet.write(row, 0, "Hojas del informe", formats["section"])
 
         sheets = [
             ("Resumen", "Totales del periodo por empleado y departamento"),
@@ -351,18 +382,24 @@ class AttendanceReportWizard(models.TransientModel):
         )
 
         row += 2
-        sheet.write(row, 0, "Leyenda", formats["section"])
+        sheet.write(row, 0, "Leyenda de colores", formats["section"])
         legend = [
             (
-                "Sin salida",
-                formats["warning"],
-                "El empleado fichó la entrada pero no la salida",
-            )
+                "+1:03",
+                "positive",
+                "Validación positiva: ha trabajado más de lo que le tocaba",
+            ),
+            (
+                "-8:09",
+                "negative",
+                "Validación negativa: ha trabajado menos de lo que le tocaba",
+            ),
+            ("Sin salida", "warning", "Fichaje sin hora de salida: hay que revisarlo"),
         ]
 
         for sample, style, description in legend:
             row += 1
-            sheet.write(row, 0, sample, style)
+            sheet.write(row, 0, sample, formats[style])
             sheet.write(row, 1, description)
 
             sheet.hide_gridlines(2)
@@ -373,40 +410,67 @@ class AttendanceReportWizard(models.TransientModel):
             "Empleado",
             "Departamento",
             "Fecha",
+            "Día",
             "Semana",
             "Entrada",
             "Salida",
             "Horas",
             "Horas extra",
         ]
+        sheet.write(0, 0, "Detalle de Fichajes", formats["title"])
+        sheet.write(1, 0, "Cada entrada y salida, día a día", formats["subtitle"])
+        sheet.set_row(3, 30)
         for col, header in enumerate(headers):
-            sheet.write(0, col, header, formats["header"])
+            sheet.write(3, col, header, formats["header_dark"])
 
-        for row, attendance in enumerate(attendances, start=1):
+        style = "band"
+        previous_employee = None
+        day_names = [
+            "Lunes",
+            "Martes",
+            "Miercoles",
+            "Jueves",
+            "Viernes",
+            "Sabado",
+            "Domingo",
+        ]
+        for row, attendance in enumerate(attendances, start=4):
+            if attendance.employee_id != previous_employee:
+                style = "cell" if style == "band" else "band"
+                previous_employee = attendance.employee_id
+            row_style = style if attendance.check_out else "warning"
+            text = formats[row_style]
+            date = formats[f"{row_style}_date"]
+            time = formats[f"{row_style}_time"]
+            hours = formats[f"{row_style}_hours"]
+
             check_in = fields.Datetime.context_timestamp(
                 self, attendance.check_in
             ).replace(tzinfo=None)
-            sheet.write(row, 0, attendance.employee_id.name)
-            sheet.write(row, 1, attendance.employee_id.department_id.name or "")
+            sheet.write(row, 0, attendance.employee_id.name, text)
+            sheet.write(row, 1, attendance.employee_id.department_id.name or "", text)
             sheet.write_datetime(
-                row, 2, check_in.replace(hour=0, minute=0, second=0), formats["date"]
+                row, 2, check_in.replace(hour=0, minute=0, second=0), date
             )
-            sheet.write_number(row, 3, check_in.isocalendar()[1])
-            sheet.write_datetime(row, 4, check_in, formats["time"])
+            sheet.write(row, 3, day_names[check_in.weekday()], text)
+            sheet.write_number(row, 4, check_in.isocalendar()[1], text)
+            sheet.write_datetime(row, 5, check_in, time)
             if attendance.check_out:
                 check_out = fields.Datetime.context_timestamp(
                     self, attendance.check_out
                 ).replace(tzinfo=None)
-                sheet.write_datetime(row, 5, check_out, formats["time"])
+                sheet.write_datetime(row, 6, check_out, time)
             else:
-                sheet.write(row, 5, "Sin salida", formats["warning"])
-            sheet.write_number(row, 6, attendance.worked_hours / 24, formats["hours"])
-            sheet.write_number(row, 7, attendance.overtime_hours / 24, formats["hours"])
+                sheet.write(row, 6, "Sin salida", formats["warning"])
+            sheet.write_number(row, 7, attendance.worked_hours / 24, hours)
+            sheet.write_number(row, 8, attendance.overtime_hours / 24, hours)
 
+        last_row = 3 + len(attendances)
         sheet.hide_gridlines(2)
-        sheet.autofilter(0, 0, len(attendances), len(headers) - 1)
-        sheet.freeze_panes(1, 0)
+        sheet.autofilter(3, 0, last_row, len(headers) - 1)
         sheet.autofit()
+        sheet.set_column(0, 0, 22)
+        sheet.freeze_panes(4, 0)
 
     def _get_report_employees(self):
         if self.employee_ids:
