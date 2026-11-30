@@ -903,6 +903,27 @@ class AttendanceReportWizard(models.TransientModel):
         sheet.set_column(0, 0, 22)
         sheet.freeze_panes(4, 0)
 
+    def _get_missing_days(self, attendances):
+        yesterday = fields.Date.context_today(self) - timedelta(days=1)
+        last_day = min(self.date_to, yesterday)
+        if last_day < self.date_from:
+            return []
+        tz = pytz.timezone(self.env.user.tz or "UTC")
+        start = tz.localize(datetime.combine(self.date_from, time.min))
+        end = tz.localize(datetime.combine(last_day + timedelta(days=1), time.min))
+        employees = self._get_report_employees()
+        work_days = employees._list_work_time_per_day(start, end)
+        worked_days = set()
+        for attendance in attendances:
+            check_in = fields.Datetime.context_timestamp(self, attendance.check_in)
+            worked_days.add((attendance.employee_id.id, check_in.date()))
+        missing = []
+        for employee in employees:
+            for day, hours in work_days.get(employee.id, []):
+                if hours and (employee.id, day) not in worked_days:
+                    missing.append((employee, day, hours))
+        return missing
+
     def _get_incidents(self, attendances):
         incidents = []
         for attendance in attendances:
@@ -930,6 +951,18 @@ class AttendanceReportWizard(models.TransientModel):
                     f"{leave.request_date_to:%d/%m} sin aprobar",
                 }
             )
+
+        for employee, day, hours in self._get_missing_days(attendances):
+            incidents.append(
+                {
+                    "employee": employee.name,
+                    "department": employee.department_id.name or "",
+                    "date": day,
+                    "type": "Día sin fichar",
+                    "detail": f"Debía trabajar {hours:g} h y no hay fichajes",
+                }
+            )
+        incidents.sort(key=lambda incident: (incident["employee"], incident["date"]))
         return incidents
 
     def _write_sheet_incidencias(self, workbook, formats, incidents):
