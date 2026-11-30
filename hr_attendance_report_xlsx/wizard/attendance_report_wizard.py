@@ -183,7 +183,7 @@ class AttendanceReportWizard(models.TransientModel):
 
         weekly_data = self._get_period_data(attendances)
         summary_data = self._get_summary_data(weekly_data)
-        leaves = self._get_leaves()
+        leaves = self._get_leaves(states=("validate", "confirm", "validate1"))
         incidents = self._get_incidents(attendances)
 
         self._write_sheet_info(workbook, formats)
@@ -247,30 +247,6 @@ class AttendanceReportWizard(models.TransientModel):
             "hours": workbook.add_format({"num_format": "[h]:mm"}),
             "warning": workbook.add_format(
                 {"bold": True, "font_color": "#C55A11", "border": 1}
-            ),
-            "warning_date": workbook.add_format(
-                {
-                    "bold": True,
-                    "font_color": "#C55A11",
-                    "border": 1,
-                    "num_format": "dd/mm/yyyy",
-                }
-            ),
-            "warning_time": workbook.add_format(
-                {
-                    "bold": True,
-                    "font_color": "#C55A11",
-                    "border": 1,
-                    "num_format": "hh:mm",
-                }
-            ),
-            "warning_hours": workbook.add_format(
-                {
-                    "bold": True,
-                    "font_color": "#C55A11",
-                    "border": 1,
-                    "num_format": "[h]:mm",
-                }
             ),
             "title": workbook.add_format(
                 {"bold": True, "font_size": 18, "font_color": "#1F3863"}
@@ -438,11 +414,11 @@ class AttendanceReportWizard(models.TransientModel):
             if attendance.employee_id != previous_employee:
                 style = "cell" if style == "band" else "band"
                 previous_employee = attendance.employee_id
-            row_style = style if attendance.check_out else "warning"
-            text = formats[row_style]
-            date = formats[f"{row_style}_date"]
-            time = formats[f"{row_style}_time"]
-            hours = formats[f"{row_style}_hours"]
+
+            text = formats[style]
+            date = formats[f"{style}_date"]
+            time = formats[f"{style}_time"]
+            hours = formats[f"{style}_hours"]
 
             check_in = fields.Datetime.context_timestamp(
                 self, attendance.check_in
@@ -461,11 +437,35 @@ class AttendanceReportWizard(models.TransientModel):
                 ).replace(tzinfo=None)
                 sheet.write_datetime(row, 6, check_out, time)
             else:
-                sheet.write(row, 6, "Sin salida", formats["warning"])
+                sheet.write(row, 6, "Sin salida", text)
             sheet.write_number(row, 7, attendance.worked_hours / 24, hours)
             sheet.write_number(row, 8, attendance.overtime_hours / 24, hours)
 
         last_row = 3 + len(attendances)
+        for criteria, color in (("<", "negative"), (">", "positive")):
+            sheet.conditional_format(
+                4,
+                8,
+                last_row,
+                8,
+                {
+                    "type": "cell",
+                    "criteria": criteria,
+                    "value": 0,
+                    "format": formats[color],
+                },
+            )
+        sheet.conditional_format(
+            4,
+            0,
+            last_row,
+            len(headers) - 1,
+            {
+                "type": "formula",
+                "criteria": '=$G5="Sin salida"',
+                "format": formats["warning"],
+            },
+        )
         sheet.hide_gridlines(2)
         sheet.autofilter(3, 0, last_row, len(headers) - 1)
         sheet.autofit()
@@ -773,7 +773,19 @@ class AttendanceReportWizard(models.TransientModel):
             row += 1
         total = self._sum_summary_rows(summary_data, "TOTAL GENERAL")
         self._write_summary_row(sheet, row, total, formats, "grand_total")
-
+        for criteria, color in (("<", "negative"), (">", "positive")):
+            sheet.conditional_format(
+                4,
+                8,
+                row,
+                8,
+                {
+                    "type": "cell",
+                    "criteria": criteria,
+                    "value": 0,
+                    "format": formats[color],
+                },
+            )
         sheet.hide_gridlines(2)
         sheet.autofit()
         sheet.set_column(0, 0, 26)
@@ -835,6 +847,7 @@ class AttendanceReportWizard(models.TransientModel):
             "Empleado",
             "Departamento",
             "Tipo",
+            "Estado",
             "Desde",
             "Hasta",
             "Días",
@@ -844,9 +857,14 @@ class AttendanceReportWizard(models.TransientModel):
         columns = [
             {"header": h, "header_format": formats["header_dark"]} for h in headers
         ]
-        columns[3]["format"] = formats["date"]
         columns[4]["format"] = formats["date"]
-        columns[6]["format"] = formats["hours"]
+        columns[5]["format"] = formats["date"]
+        columns[7]["format"] = formats["hours"]
+        states = {
+            "validate": "Aprobada",
+            "confirm": "Pendiente",
+            "validate1": "Pendiente (2ª aprobación)",
+        }
         rows = []
         for leave in leaves:
             rows.append(
@@ -854,16 +872,22 @@ class AttendanceReportWizard(models.TransientModel):
                     leave.employee_id.name,
                     leave.department_id.name or "",
                     leave.holiday_status_id.name,
+                    states[leave.state],
                     leave.request_date_from,
                     leave.request_date_to,
                     leave.number_of_days,
                     leave.number_of_hours / 24,
-                    "Sí" if leave.holiday_status_id.time_type == "leave" else "No",
+                    "Sí"
+                    if leave.state == "validate"
+                    and leave.holiday_status_id.time_type == "leave"
+                    else "No",
                 ]
             )
 
         sheet.write(0, 0, "Ausencias", formats["title"])
-        sheet.write(1, 0, "Ausencias aprobadas del periodo", formats["subtitle"])
+        sheet.write(
+            1, 0, "Ausencias del periodo: aprobadas y pendientes", formats["subtitle"]
+        )
         sheet.set_row(3, 30)
 
         sheet.add_table(
