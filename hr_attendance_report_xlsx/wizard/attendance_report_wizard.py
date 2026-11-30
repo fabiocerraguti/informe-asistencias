@@ -497,13 +497,36 @@ class AttendanceReportWizard(models.TransientModel):
             "missing_checkout": 0,
         }
 
+    def _get_start_dates(self, employees):
+        first_attendances = dict(
+            self.env["hr.attendance"]._read_group(
+                [("employee_id", "in", employees.ids)],
+                ["employee_id"],
+                ["check_in:min"],
+            )
+        )
+        start_dates = {}
+        for employee in employees:
+            start = fields.Datetime.context_timestamp(self, employee.create_date).date()
+            first_check_in = first_attendances.get(employee)
+            if first_check_in:
+                first_day = fields.Datetime.context_timestamp(self, first_check_in)
+                start = min(start, first_day.date())
+            start_dates[employee] = start
+        return start_dates
+
     def _get_period_data(self, attendances, group="week"):
         weeks = {}
 
-        for employee in self._get_report_employees():
+        employees = self._get_report_employees()
+        start_dates = self._get_start_dates(employees)
+        for employee in employees:
             start = date_utils.start_of(self.date_from, group)
             while start <= self.date_to:
-                weeks[(employee, start)] = self._new_row(employee, start, group)
+                row = self._new_row(employee, start, group)
+                row["date_from"] = max(row["date_from"], start_dates[employee])
+                if row["date_from"] <= row["date_to"]:
+                    weeks[(employee, start)] = row
                 start = date_utils.end_of(start, group) + timedelta(days=1)
 
         for attendance in attendances:
@@ -912,6 +935,7 @@ class AttendanceReportWizard(models.TransientModel):
         start = tz.localize(datetime.combine(self.date_from, time.min))
         end = tz.localize(datetime.combine(last_day + timedelta(days=1), time.min))
         employees = self._get_report_employees()
+        start_dates = self._get_start_dates(employees)
         work_days = employees._list_work_time_per_day(start, end)
         worked_days = set()
         for attendance in attendances:
@@ -920,7 +944,11 @@ class AttendanceReportWizard(models.TransientModel):
         missing = []
         for employee in employees:
             for day, hours in work_days.get(employee.id, []):
-                if hours and (employee.id, day) not in worked_days:
+                if (
+                    hours
+                    and day >= start_dates[employee]
+                    and (employee.id, day) not in worked_days
+                ):
                     missing.append((employee, day, hours))
         return missing
 
