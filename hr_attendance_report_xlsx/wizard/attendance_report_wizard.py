@@ -30,7 +30,7 @@ class AttendanceReportWizard(models.TransientModel):
         string="Periodo",
         default="month",
         required=True,
-        help="Semana: elige cualquier dia de la semana en 'Desde' "
+        help="Semana: elige cualquier día de la semana en 'Desde' "
         "y se eñegira la semana completa, de lunes a domingo. "
         "Mes: elige un año y mes. "
         "Año: elige un año. "
@@ -236,7 +236,7 @@ class AttendanceReportWizard(models.TransientModel):
                 {
                     "bold": True,
                     "font_color": "#FFFFFF",
-                    "bg_color": "#1F3864",
+                    "bg_color": "#2F5597",
                     "border": 1,
                     "align": "center",
                     "valign": "vcenter",
@@ -249,7 +249,7 @@ class AttendanceReportWizard(models.TransientModel):
                 {"bold": True, "font_color": "#C55A11", "border": 1}
             ),
             "title": workbook.add_format(
-                {"bold": True, "font_size": 18, "font_color": "#1F3863"}
+                {"bold": True, "font_size": 18, "font_color": "#1F3864"}
             ),
             "label": workbook.add_format({"bold": True}),
             "section": workbook.add_format(
@@ -289,11 +289,35 @@ class AttendanceReportWizard(models.TransientModel):
             ),
             "cell_date": workbook.add_format({"border": 1, "num_format": "dd/mm/yyyy"}),
             "band_date": workbook.add_format(
-                {"border": 1, "bg_color": "#F2F2F2", "num_format": "dd/mm/yyyy"}
+                {"border": 1, "bg_color": "#E7E6E6", "num_format": "dd/mm/yyyy"}
             ),
             "cell_time": workbook.add_format({"border": 1, "num_format": "hh:mm"}),
             "band_time": workbook.add_format(
                 {"border": 1, "bg_color": "#E7E6E6", "num_format": "hh:mm"}
+            ),
+            "legend_positive": workbook.add_format(
+                {
+                    "bold": True,
+                    "font_color": "#006100",
+                    "bg_color": "#C6EFCE",
+                    "border": 1,
+                }
+            ),
+            "legend_negative": workbook.add_format(
+                {
+                    "bold": True,
+                    "font_color": "#9C0006",
+                    "bg_color": "#F8CBAD",
+                    "border": 1,
+                }
+            ),
+            "legend_warning": workbook.add_format(
+                {
+                    "bold": True,
+                    "font_color": "#C55A11",
+                    "bg_color": "#FCE4D6",
+                    "border": 1,
+                }
             ),
         }
 
@@ -331,7 +355,10 @@ class AttendanceReportWizard(models.TransientModel):
         sheets = [
             ("Resumen", "Totales del periodo por empleado y departamento"),
             ("Semanal", "Horas de cada empleado, semana a semana"),
-            ("Ausencias", "Vacaciones, bajas y otras ausencias aprobadas"),
+            (
+                "Ausencias",
+                "Vacaciones, bajas y otras ausencias, aprobadas y pendientes",
+            ),
             (
                 "Incidencias",
                 "Situaciones a revisar: fichajes sin salida, días sin fichar…",
@@ -351,34 +378,53 @@ class AttendanceReportWizard(models.TransientModel):
         row += 1
         sheet.write(
             row,
-            0,
-            "Las hojas de desglose dependen del periodo elegido: "
-            "por meses (año), por semanas (mes) o por días (semana).",
+            1,
+            "En las tablas se puede filtrar con las flechas de la cabecera.",
             formats["note"],
         )
+
+        row += 2
+        sheet.write(row, 0, "Cómo se calcula", formats["section"])
+        calculations = [
+            ("Real", "Horas fichadas: de la entrada a la salida de cada fichaje."),
+            (
+                "Teórico",
+                "Horas que debía trabajar según su horario en Odoo, "
+                "sin contar festivos ni ausencias aprobadas.",
+            ),
+            ("Ausencias", "Horas de vacaciones, bajas y otras ausencias aprobadas."),
+            ("Validación", "Real − Teórico."),
+        ]
+        for label, description in calculations:
+            row += 1
+            sheet.write(row, 0, label, formats["label"])
+            sheet.write(row, 1, description)
 
         row += 2
         sheet.write(row, 0, "Leyenda de colores", formats["section"])
         legend = [
             (
-                "+1:03",
-                "positive",
-                "Validación positiva: ha trabajado más de lo que le tocaba",
+                "Positiva",
+                "legend_positive",
+                "En la Validación: ha trabajado más horas de las que le tocaban.",
             ),
             (
-                "-8:09",
-                "negative",
-                "Validación negativa: ha trabajado menos de lo que le tocaba",
+                "Negativa",
+                "legend_negative",
+                "En la Validación: le faltan horas por trabajar.",
             ),
-            ("Sin salida", "warning", "Fichaje sin hora de salida: hay que revisarlo"),
+            (
+                "Sin salida",
+                "legend_warning",
+                "En Fichajes: falta la hora de salida. Hay que revisarlo en Odoo.",
+            ),
         ]
-
         for sample, style, description in legend:
             row += 1
             sheet.write(row, 0, sample, formats[style])
             sheet.write(row, 1, description)
 
-            sheet.hide_gridlines(2)
+        sheet.hide_gridlines(2)
 
     def _write_sheet_fichajes(self, workbook, formats, attendances):
         sheet = workbook.add_worksheet("Fichajes")
@@ -393,7 +439,7 @@ class AttendanceReportWizard(models.TransientModel):
             "Horas",
             "Horas extra",
         ]
-        sheet.write(0, 0, "Detalle de Fichajes", formats["title"])
+        sheet.write(0, 0, "Detalle de fichajes", formats["title"])
         sheet.write(1, 0, "Cada entrada y salida, día a día", formats["subtitle"])
         sheet.set_row(3, 30)
         for col, header in enumerate(headers):
@@ -404,10 +450,10 @@ class AttendanceReportWizard(models.TransientModel):
         day_names = [
             "Lunes",
             "Martes",
-            "Miercoles",
+            "Miércoles",
             "Jueves",
             "Viernes",
-            "Sabado",
+            "Sábado",
             "Domingo",
         ]
         for row, attendance in enumerate(attendances, start=4):
@@ -720,6 +766,7 @@ class AttendanceReportWizard(models.TransientModel):
         sheet.hide_gridlines(2)
         sheet.autofit()
         sheet.set_column(0, 0, 22)
+        sheet.set_column(2, 1 + len(blocks) * 4, 13)
         sheet.freeze_panes(5, 2)
 
     def _get_summary_data(self, weekly_data):
@@ -790,7 +837,7 @@ class AttendanceReportWizard(models.TransientModel):
                 style = "band" if index % 2 else "cell"
                 self._write_summary_row(sheet, row, data, formats, style)
                 row += 1
-            label = f"Subtotal {department or 'Sin Departamento'}"
+            label = f"Subtotal {department or 'Sin departamento'}"
             subtotal = self._sum_summary_rows(employees, label)
             self._write_summary_row(sheet, row, subtotal, formats, "total")
             row += 1
@@ -875,7 +922,7 @@ class AttendanceReportWizard(models.TransientModel):
             "Hasta",
             "Días",
             "Horas",
-            "¿Descuenta del teórico",
+            "¿Descuenta del teórico?",
         ]
         columns = [
             {"header": h, "header_format": formats["header_dark"]} for h in headers
