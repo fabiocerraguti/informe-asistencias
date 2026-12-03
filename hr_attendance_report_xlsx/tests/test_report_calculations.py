@@ -1,0 +1,70 @@
+from datetime import date
+
+from odoo.tests import TransactionCase
+
+
+class TestReportCalculations(TransactionCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.env.user.tz = "Europe/Madrid"
+        cls.calendar = cls.env["resource.calendar"].create(
+            {"name": "Horario de prueba 40 h", "tz": "Europe/Madrid"}
+        )
+        cls.employee = cls.env["hr.employee"].create(
+            {"name": "Empleado de prueba", "resource_calendar_id": cls.calendar.id}
+        )
+
+        cls.env["hr.attendance"].create(
+            {
+                "employee_id": cls.employee.id,
+                "check_in": "2025-09-01 07:00:00",
+                "check_out": "2025-09-01 15:00:00",
+            }
+        )
+        cls.Wizard = cls.env["hr.attendance.report.wizard"]
+
+    def _create_wizard(self, date_from, date_to):
+        return self.Wizard.create(
+            {
+                "period": "custom",
+                "date_from": date_from,
+                "date_to": date_to,
+                "employee_ids": [(6, 0, [self.employee.id])],
+            }
+        )
+
+    def test_theoretical_full_week(self):
+        """Semana completa sin fichajes: Teórico 40 h y Validación −40 h."""
+        wizard = self.Wizard.create(
+            {
+                "period": "custom",
+                "date_from": date(2025, 10, 6),
+                "date_to": date(2025, 10, 12),
+                "employee_ids": [(6, 0, [self.employee.id])],
+            }
+        )
+        rows = wizard._get_period_data(self.env["hr.attendance"])
+        self.assertEqual(len(rows), 1)
+        week = rows[0]
+        self.assertEqual(week["theoretical_hours"], 40)
+        self.assertEqual(week["worked_hours"], 0)
+        self.assertEqual(week["validation_hours"], -40)
+
+    def test_real_and_validation(self):
+        """Ficha de 8 a 16 de lunes a viernes: Real 35 h (sin la hora de comer)."""
+        attendances = self.env["hr.attendance"]
+        for day in range(6, 11):
+            attendances |= self.env["hr.attendance"].create(
+                {
+                    "employee_id": self.employee.id,
+                    "check_in": f"2025-10-{day:02d} 06:00:00",
+                    "check_out": f"2025-10-{day:02d} 14:00:00",
+                }
+            )
+        wizard = self._create_wizard(date(2025, 10, 6), date(2025, 10, 12))
+        rows = wizard._get_period_data(attendances)
+        self.assertEqual(len(rows), 1)
+        week = rows[0]
+        self.assertAlmostEqual(week["worked_hours"], 35)
+        self.assertAlmostEqual(week["validation_hours"], -5)
