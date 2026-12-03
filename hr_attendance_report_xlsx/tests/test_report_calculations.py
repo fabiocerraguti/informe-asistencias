@@ -24,6 +24,22 @@ class TestReportCalculations(TransactionCase):
         )
         cls.Wizard = cls.env["hr.attendance.report.wizard"]
 
+        cls.leave_type = cls.env["hr.leave.type"].create(
+            {
+                "name": "Baja de prueba",
+                "requires_allocation": "no",
+                "leave_validation_type": "no_validation",
+            }
+        )
+
+        cls.leave_type_approval = cls.env["hr.leave.type"].create(
+            {
+                "name": "Vacaciones de prueba",
+                "requires_allocation": "no",
+                "leave_validation_type": "hr",
+            }
+        )
+
     def _create_wizard(self, date_from, date_to):
         return self.Wizard.create(
             {
@@ -68,3 +84,52 @@ class TestReportCalculations(TransactionCase):
         week = rows[0]
         self.assertAlmostEqual(week["worked_hours"], 35)
         self.assertAlmostEqual(week["validation_hours"], -5)
+
+    def test_approved_leaves(self):
+        """Un día de baja aprobada: Teórico 32 h y Ausencias 8 h."""
+        leave = self.env["hr.leave"].create(
+            {
+                "employee_id": self.employee.id,
+                "holiday_status_id": self.leave_type.id,
+                "request_date_from": date(2025, 10, 8),
+                "request_date_to": date(2025, 10, 8),
+            }
+        )
+        self.assertEqual(leave.state, "validate")
+        wizard = self._create_wizard(date(2025, 10, 6), date(2025, 10, 12))
+        rows = wizard._get_period_data(self.env["hr.attendance"])
+        self.assertEqual(len(rows), 1)
+        week = rows[0]
+        self.assertAlmostEqual(week["theoretical_hours"], 32)
+        self.assertAlmostEqual(week["leave_hours"], 8)
+
+    def test_pending_leave_not_deducted(self):
+        """Un día de vacaciones pendiente: no descuenta del teórico."""
+        leave = self.env["hr.leave"].create(
+            {
+                "employee_id": self.employee.id,
+                "holiday_status_id": self.leave_type_approval.id,
+                "request_date_from": date(2025, 10, 8),
+                "request_date_to": date(2025, 10, 8),
+            }
+        )
+        self.assertEqual(leave.state, "confirm")
+        wizard = self._create_wizard(date(2025, 10, 6), date(2025, 10, 12))
+        week = wizard._get_period_data(self.env["hr.attendance"])[0]
+        self.assertAlmostEqual(week["theoretical_hours"], 40)
+        self.assertAlmostEqual(week["leave_hours"], 0)
+
+    def test_public_holiday(self):
+        """Un festivo reduce el teórico, pero no cuenta como ausencia."""
+        self.env["resource.calendar.leaves"].create(
+            {
+                "name": "Festivo de prueba",
+                "calendar_id": self.calendar.id,
+                "date_from": "2025-10-07 22:00:00",
+                "date_to": "2025-10-08 21:59:59",
+            }
+        )
+        wizard = self._create_wizard(date(2025, 10, 6), date(2025, 10, 12))
+        week = wizard._get_period_data(self.env["hr.attendance"])[0]
+        self.assertAlmostEqual(week["theoretical_hours"], 32)
+        self.assertAlmostEqual(week["leave_hours"], 0)
