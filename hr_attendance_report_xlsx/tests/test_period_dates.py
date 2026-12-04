@@ -19,4 +19,4 @@ class TestPeriodDates(TransactionCase):
         """Mes: diciembre va del 1 al 31."""
         wizard = self.Wizard.create({"period": "month", "year": "2026", "month": "12"})
         self.assertEqual(wizard.date_from, date(2026, 12, 1))
-        self.assertEqual(wizard.date_to, date(2026, 12, 30))
+        self.assertEqual(wizard.date_to, date(2026, 12, 31))

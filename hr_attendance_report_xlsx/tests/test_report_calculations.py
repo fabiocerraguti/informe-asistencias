@@ -40,13 +40,14 @@ class TestReportCalculations(TransactionCase):
             }
         )
 
-    def _create_wizard(self, date_from, date_to):
+    def _create_wizard(self, date_from, date_to, employee=None):
+        employee = employee or self.employee
         return self.Wizard.create(
             {
                 "period": "custom",
                 "date_from": date_from,
                 "date_to": date_to,
-                "employee_ids": [(6, 0, [self.employee.id])],
+                "employee_ids": [(6, 0, [employee.id])],
             }
         )
 
@@ -133,3 +134,22 @@ class TestReportCalculations(TransactionCase):
         week = wizard._get_period_data(self.env["hr.attendance"])[0]
         self.assertAlmostEqual(week["theoretical_hours"], 32)
         self.assertAlmostEqual(week["leave_hours"], 0)
+
+    def test_start_day_mid_week(self):
+        """Primer fichaje un miércoles: Teórico solo desde ese dia (24 h)."""
+        new_employee = self.env["hr.employee"].create(
+            {"name": "Empleado nuevo", "resource_calendar_id": self.calendar.id}
+        )
+        self.env["hr.attendance"].create(
+            {
+                "employee_id": new_employee.id,
+                "check_in": "2025-10-08 06:00:00",
+                "check_out": "2025-10-08 14:00:00",
+            }
+        )
+        wizard = self._create_wizard(
+            date(2025, 10, 6), date(2025, 10, 12), employee=new_employee
+        )
+        week = wizard._get_period_data(self.env["hr.attendance"])[0]
+        self.assertEqual(week["date_from"], date(2025, 10, 8))
+        self.assertAlmostEqual(week["theoretical_hours"], 24)
