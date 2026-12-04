@@ -1,0 +1,260 @@
+from datetime import datetime, time, timedelta
+
+import pytz
+
+from odoo import fields, models
+from odoo.tools import date_utils
+
+
+class AttendanceReportWizard(models.AbstractModel):
+    _name = "hr.attendance.report.data"
+    _description = "Attendance Report Calculations"
+
+    def _get_attendance_domain(self):
+        tz = pytz.timezone(self.env.user.tz or "UTC")
+        start = tz.localize(datetime.combine(self.date_from, time.min))
+        end = tz.localize(datetime.combine(self.date_to + timedelta(days=1), time.min))
+        domain = [
+            ("check_in", ">=", start.astimezone(pytz.UTC).replace(tzinfo=None)),
+            ("check_in", "<=", end.astimezone(pytz.UTC).replace(tzinfo=None)),
+        ]
+        if self.employee_ids:
+            domain.append(("employee_id", "in", self.employee_ids.ids))
+        return domain
+
+    def _get_report_employees(self):
+        if self.employee_ids:
+            return self.employee_ids
+        return self.env["hr.employee"].search(
+            [("resource_calendar_id", "!=", False)], order="name"
+        )
+
+    def _get_start_dates(self, employees):
+        first_attendances = dict(
+            self.env["hr.attendance"]._read_group(
+                [("employee_id", "in", employees.ids)],
+                ["employee_id"],
+                ["check_in:min"],
+            )
+        )
+        start_dates = {}
+        for employee in employees:
+            start = fields.Datetime.context_timestamp(self, employee.create_date).date()
+            first_check_in = first_attendances.get(employee)
+            if first_check_in:
+                first_day = fields.Datetime.context_timestamp(self, first_check_in)
+                start = min(start, first_day.date())
+            start_dates[employee] = start
+        return start_dates
+
+    def _new_row(self, employee, start, group):
+        end = date_utils.end_of(start, group)
+        date_from = max(start, self.date_from)
+        year, week, _weekday = date_from.isocalendar()
+        return {
+            "employee_id": employee,
+            "employee": employee.name,
+            "department": employee.department_id.name or "",
+            "year": year if group == "week" else date_from.year,
+            "week": week,
+            "month": date_from.month,
+            "date_from": date_from,
+            "date_to": min(end, self.date_to),
+            "days": set(),
+            "worked_hours": 0.0,
+            "missing_checkout": 0,
+        }
+
+    def _get_period_data(self, attendances, group="week"):
+        weeks = {}
+
+        employees = self._get_report_employees()
+        start_dates = self._get_start_dates(employees)
+        for employee in employees:
+            start = date_utils.start_of(self.date_from, group)
+            while start <= self.date_to:
+                row = self._new_row(employee, start, group)
+                row["date_from"] = max(row["date_from"], start_dates[employee])
+                if row["date_from"] <= row["date_to"]:
+                    weeks[(employee, start)] = row
+                start = date_utils.end_of(start, group) + timedelta(days=1)
+
+        for attendance in attendances:
+            check_in = fields.Datetime.context_timestamp(self, attendance.check_in)
+            start = date_utils.start_of(check_in.date(), group)
+            key = (attendance.employee_id, start)
+
+            if key not in weeks:
+                weeks[key] = self._new_row(attendance.employee_id, start, group)
+
+            data = weeks[key]
+            data["days"].add(check_in.date())
+            data["worked_hours"] += attendance.worked_hours
+            if not attendance.check_out:
+                data["missing_checkout"] += 1
+
+        tz = pytz.timezone(self.env.user.tz or "UTC")
+
+        by_week = {}
+
+        for data in weeks.values():
+            week_key = (data["date_from"], data["date_to"])
+            if week_key not in by_week:
+                by_week[week_key] = []
+            by_week[week_key].append(data)
+
+        for (date_from, date_to), rows in by_week.items():
+            start = tz.localize(datetime.combine(date_from, time.min))
+            end = tz.localize(datetime.combine(date_to + timedelta(days=1), time.min))
+            employees = self.env["hr.employee"].browse(
+                [data["employee_id"].id for data in rows]
+            )
+            result = employees._get_work_days_data_batch(start, end)
+            leave = employees._get_leave_days_data_batch(
+                start,
+                end,
+                domain=[("time_type", "=", "leave"), ("holiday_id", "!=", False)],
+            )
+            for data in rows:
+                employee = data["employee_id"]
+                data["theoretical_hours"] = result[employee.id]["hours"]
+                data["theoretical_days"] = result[employee.id]["days"]
+                data["validation_hours"] = (
+                    data["worked_hours"] - data["theoretical_hours"]
+                )
+                data["leave_hours"] = leave[employee.id]["hours"]
+                data["leave_days"] = leave[employee.id]["days"]
+
+        return list(weeks.values())
+
+    def _get_summary_data(self, weekly_data):
+        summary = {}
+        for week in weekly_data:
+            employee = week["employee_id"]
+            if employee not in summary:
+                summary[employee] = {
+                    "employee": week["employee"],
+                    "department": week["department"],
+                    "hours_per_day": employee.resource_calendar_id.hours_per_day,
+                    "theoretical_days": 0,
+                    "days": 0,
+                    "worked_hours": 0.0,
+                    "theoretical_hours": 0.0,
+                    "leave_hours": 0.0,
+                    "validation_hours": 0.0,
+                    "missing_checkout": 0,
+                }
+            data = summary[employee]
+            data["theoretical_days"] += week["theoretical_days"]
+            data["days"] += len(week["days"])
+            data["worked_hours"] += week["worked_hours"]
+            data["theoretical_hours"] += week["theoretical_hours"]
+            data["leave_hours"] += week["leave_hours"]
+            data["validation_hours"] += week["validation_hours"]
+            data["missing_checkout"] += week["missing_checkout"]
+
+        return sorted(
+            summary.values(), key=lambda data: (data["department"], data["employee"])
+        )
+
+    def _sum_summary_rows(self, rows, label):
+        total = {
+            "employee": label,
+            "department": "",
+            "hours_per_day": "",
+            "theoretical_days": 0,
+            "days": 0,
+            "worked_hours": 0.0,
+            "theoretical_hours": 0.0,
+            "leave_hours": 0.0,
+            "validation_hours": 0.0,
+            "missing_checkout": 0,
+        }
+        for data in rows:
+            total["theoretical_days"] += data["theoretical_days"]
+            total["days"] += data["days"]
+            total["worked_hours"] += data["worked_hours"]
+            total["theoretical_hours"] += data["theoretical_hours"]
+            total["leave_hours"] += data["leave_hours"]
+            total["validation_hours"] += data["validation_hours"]
+            total["missing_checkout"] += data["missing_checkout"]
+        return total
+
+    def _get_leaves(self, states=("validate",)):
+        domain = [
+            ("state", "in", states),
+            ("request_date_from", "<=", self.date_to),
+            ("request_date_to", ">=", self.date_from),
+        ]
+        if self.employee_ids:
+            domain.append(("employee_id", "in", self.employee_ids.ids))
+        return self.env["hr.leave"].search(
+            domain, order="employee_id, request_date_from"
+        )
+
+    def _get_missing_days(self, attendances):
+        yesterday = fields.Date.context_today(self) - timedelta(days=1)
+        last_day = min(self.date_to, yesterday)
+        if last_day < self.date_from:
+            return []
+        tz = pytz.timezone(self.env.user.tz or "UTC")
+        start = tz.localize(datetime.combine(self.date_from, time.min))
+        end = tz.localize(datetime.combine(last_day + timedelta(days=1), time.min))
+        employees = self._get_report_employees()
+        start_dates = self._get_start_dates(employees)
+        work_days = employees._list_work_time_per_day(start, end)
+        worked_days = set()
+        for attendance in attendances:
+            check_in = fields.Datetime.context_timestamp(self, attendance.check_in)
+            worked_days.add((attendance.employee_id.id, check_in.date()))
+        missing = []
+        for employee in employees:
+            for day, hours in work_days.get(employee.id, []):
+                if (
+                    hours
+                    and day >= start_dates[employee]
+                    and (employee.id, day) not in worked_days
+                ):
+                    missing.append((employee, day, hours))
+        return missing
+
+    def _get_incidents(self, attendances):
+        incidents = []
+        for attendance in attendances:
+            if not attendance.check_out:
+                check_in = fields.Datetime.context_timestamp(self, attendance.check_in)
+                incidents.append(
+                    {
+                        "employee": attendance.employee_id.name,
+                        "department": attendance.employee_id.department_id.name or "",
+                        "date": check_in.date(),
+                        "type": "Fichaje sin salida",
+                        "detail": f"Entrada a las {check_in:%H:%M} sin salida",
+                    }
+                )
+
+        for leave in self._get_leaves(states=("confirm", "validate1")):
+            incidents.append(
+                {
+                    "employee": leave.employee_id.name,
+                    "department": leave.department_id.name or "",
+                    "date": leave.request_date_from,
+                    "type": "Ausencia pendiente",
+                    "detail": f"{leave.holiday_status_id.name} del "
+                    f"{leave.request_date_from:%d/%m} al "
+                    f"{leave.request_date_to:%d/%m} sin aprobar",
+                }
+            )
+
+        for employee, day, hours in self._get_missing_days(attendances):
+            incidents.append(
+                {
+                    "employee": employee.name,
+                    "department": employee.department_id.name or "",
+                    "date": day,
+                    "type": "Día sin fichar",
+                    "detail": f"Debía trabajar {hours:g} h y no hay fichajes",
+                }
+            )
+        incidents.sort(key=lambda incident: (incident["employee"], incident["date"]))
+        return incidents

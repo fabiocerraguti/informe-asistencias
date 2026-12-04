@@ -1,8 +1,9 @@
 from odoo import fields, models
 
 
-class AttendanceReportWizard(models.TransientModel):
-    _inherit = "hr.attendance.report.wizard"
+class AttendanceReportWizard(models.AbstractModel):
+    _name = "hr.attendance.report.xlsx"
+    _description = "Attendance Report Excel Writer"
 
     def _get_xlsx_formats(self, workbook):
         return {
