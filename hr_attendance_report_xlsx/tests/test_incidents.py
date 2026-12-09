@@ -1,0 +1,132 @@
+from datetime import date
+
+from odoo.tests import TransactionCase
+
+
+class TestIncidents(TransactionCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.env.user.tz = "Europe/Madrid"
+        cls.calendar = cls.env["resource.calendar"].create(
+            {"name": "Horario de prueba 40 h", "tz": "Europe/Madrid"}
+        )
+        cls.employee = cls.env["hr.employee"].create(
+            {"name": "Empleado de prueba", "resource_calendar_id": cls.calendar.id}
+        )
+        cls.Wizard = cls.env["hr.attendance.report.wizard"]
+
+        cls.leave_type = cls.env["hr.leave.type"].create(
+            {
+                "name": "Vacaciones de prueba",
+                "requires_allocation": "no",
+                "leave_validation_type": "hr",
+            }
+        )
+
+        cls.leave_type_no_validation = cls.env["hr.leave.type"].create(
+            {
+                "name": "Baja de prueba",
+                "requires_allocation": "no",
+                "leave_validation_type": "no_validation",
+            }
+        )
+
+    def _create_wizard(self, date_from, date_to):
+        return self.Wizard.create(
+            {
+                "period": "custom",
+                "date_from": date_from,
+                "date_to": date_to,
+                "employee_ids": [(6, 0, [self.employee.id])],
+            }
+        )
+
+    def test_missing_checkout(self):
+        """Un fichaje sin salida aparece como incidencia."""
+        attendance = self.env["hr.attendance"].create(
+            {"employee_id": self.employee.id, "check_in": "2025-10-06 07:00:00"}
+        )
+        wizard = self._create_wizard(date(2025, 10, 6), date(2025, 10, 6))
+        incidents = wizard._get_incidents(attendance)
+        self.assertEqual(len(incidents), 1)
+        self.assertEqual(incidents[0]["type"], "Fichaje sin salida")
+        self.assertEqual(incidents[0]["date"], date(2025, 10, 6))
+        self.assertEqual(incidents[0]["detail"], "Entrada a las 09:00 sin salida")
+
+    def test_pending_leave(self):
+        """Una ausencia sin aprobar aparece como incidencia."""
+        self.env["hr.leave"].create(
+            {
+                "employee_id": self.employee.id,
+                "holiday_status_id": self.leave_type.id,
+                "request_date_from": date(2025, 10, 8),
+                "request_date_to": date(2025, 10, 8),
+                "state": "confirm",
+            }
+        )
+        wizard = self._create_wizard(date(2025, 10, 6), date(2025, 10, 12))
+        incidents = wizard._get_incidents(self.env["hr.attendance"])
+        pending = [i for i in incidents if i["type"] == "Ausencia pendiente"]
+        self.assertEqual(len(pending), 1)
+        self.assertEqual(pending[0]["date"], date(2025, 10, 8))
+
+    def test_missing_day(self):
+        """Un día laborable sin fichajes aparece como incidencia."""
+        attendance = self.env["hr.attendance"].create(
+            {
+                "employee_id": self.employee.id,
+                "check_in": "2025-10-06 06:00:00",
+                "check_out": "2025-10-06 14:00:00",
+            }
+        )
+        wizard = self._create_wizard(date(2025, 10, 6), date(2025, 10, 7))
+        incidents = wizard._get_incidents(attendance)
+        missing = [i for i in incidents if i["type"] == "Día sin fichar"]
+        self.assertEqual(len(missing), 1)
+        self.assertEqual(missing[0]["date"], date(2025, 10, 7))
+        self.assertEqual(missing[0]["detail"], "Debía trabajar 8 h y no hay fichajes")
+
+    def test_missing_day_ignores_approved_leave(self):
+        """Un día con ausencia aprobadan no es día sin fichar."""
+        attendance = self.env["hr.attendance"].create(
+            {
+                "employee_id": self.employee.id,
+                "check_in": "2025-10-06 06:00:00",
+                "check_out": "2025-10-06 14:00:00",
+            }
+        )
+        self.env["hr.leave"].create(
+            {
+                "employee_id": self.employee.id,
+                "holiday_status_id": self.leave_type_no_validation.id,
+                "request_date_from": date(2025, 10, 7),
+                "request_date_to": date(2025, 10, 7),
+            }
+        )
+        wizard = self._create_wizard(date(2025, 10, 6), date(2025, 10, 7))
+        incidents = wizard._get_incidents(attendance)
+        missing = [i for i in incidents if i["type"] == "Día sin fichar"]
+        self.assertEqual(len(missing), 0)
+
+    def test_missing_day_ignores_public_holiday(self):
+        """Un festivo no es día sin fichar."""
+        attendance = self.env["hr.attendance"].create(
+            {
+                "employee_id": self.employee.id,
+                "check_in": "2025-10-06 06:00:00",
+                "check_out": "2025-10-06 14:00:00",
+            }
+        )
+        self.env["resource.calendar.leaves"].create(
+            {
+                "name": "Festivo de prueba",
+                "calendar_id": self.calendar.id,
+                "date_from": "2025-10-06 22:00:00",
+                "date_to": "2025-10-07 21:59:59",
+            }
+        )
+        wizard = self._create_wizard(date(2025, 10, 6), date(2025, 10, 7))
+        incidents = wizard._get_incidents(attendance)
+        missing = [i for i in incidents if i["type"] == "Día sin fichar"]
+        self.assertEqual(len(missing), 0)
