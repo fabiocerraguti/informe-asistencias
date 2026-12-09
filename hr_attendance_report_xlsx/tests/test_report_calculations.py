@@ -153,3 +153,41 @@ class TestReportCalculations(TransactionCase):
         week = wizard._get_period_data(self.env["hr.attendance"])[0]
         self.assertEqual(week["date_from"], date(2025, 10, 8))
         self.assertAlmostEqual(week["theoretical_hours"], 24)
+
+    def test_theoretical_part_time(self):
+        """Horario de 20 h: el teórico de una semana completa es 20 h."""
+        lines = []
+        for day in range(5):
+            lines.append(
+                (
+                    0,
+                    0,
+                    {
+                        "name": f"Día {day}",
+                        "dayofweek": str(day),
+                        "hour_from": 9,
+                        "hour_to": 13,
+                        "day_period": "morning",
+                    },
+                )
+            )
+        calendar = self.env["resource.calendar"].create(
+            {
+                "name": "Horario de prueba 20 h",
+                "tz": "Europe/Madrid",
+                "attendance_ids": lines,
+            }
+        )
+        employee = self.env["hr.employee"].create(
+            {"name": "Empleado de 20 h", "resource_calendar_id": calendar.id}
+        )
+        self.env["hr.attendance"].create(
+            {
+                "employee_id": employee.id,
+                "check_in": "2025-09-01 07:00:00",
+                "check_out": "2025-09-01 11:00:00",
+            }
+        )
+        wizard = self._create_wizard(date(2025, 10, 6), date(2025, 10, 12), employee)
+        week = wizard._get_period_data(self.env["hr.attendance"])[0]
+        self.assertAlmostEqual(week["theoretical_hours"], 20)
