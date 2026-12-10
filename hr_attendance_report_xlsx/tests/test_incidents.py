@@ -130,3 +130,17 @@ class TestIncidents(TransactionCase):
         incidents = wizard._get_incidents(attendance)
         missing = [i for i in incidents if i["type"] == "Día sin fichar"]
         self.assertEqual(len(missing), 0)
+
+    def test_missing_day_before_start_date(self):
+        """Los días anteriores a la fecha de alta no son días sin fichar."""
+        attendance = self.env["hr.attendance"].create(
+            {
+                "employee_id": self.employee.id,
+                "check_in": "2025-10-08 06:00:00",
+                "check_out": "2025-10-08 14:00:00",
+            }
+        )
+        wizard = self._create_wizard(date(2025, 10, 6), date(2025, 10, 8))
+        incidents = wizard._get_incidents(attendance)
+        missing = [i for i in incidents if i["type"] == "Día sin fichar"]
+        self.assertEqual(len(missing), 0)
