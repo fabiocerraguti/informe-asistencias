@@ -22,7 +22,7 @@ Hojas del Excel
 * **Semanal**: detalle por empleado y semana (de lunes a domingo).
 * **Mensual**: detalle por empleado y mes. Solo aparece si el periodo abarca más de un mes.
 * **Ausencias**: ausencias del periodo, aprobadas y pendientes.
-* **Incidencias**: fichajes sin salida, ausencias pendientes de aprobar y días sin fichar.
+* **Incidencias**: fichajes sin salida, ausencias pendientes de aprobar y días sin fichar y días con más 1 h de exceso sobre el horario.
 * **Fichajes**: cada entrada y salida. Solo aparece si se marca *Detalle de fichajes*.
 
 Cómo se calcula

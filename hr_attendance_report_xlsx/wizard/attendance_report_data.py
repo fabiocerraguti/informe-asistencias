@@ -257,4 +257,40 @@ class AttendanceReportWizard(models.AbstractModel):
                 }
             )
         incidents.sort(key=lambda incident: (incident["employee"], incident["date"]))
+
+        for employee, day, _hours, extra in self._get_overtime_days(attendances):
+            minutes = round(extra * 60)
+            incidents.append(
+                {
+                    "employee": employee.name,
+                    "department": employee.department_id.name or "",
+                    "date": day,
+                    "type": "Exceso de horas",
+                    "detail": f"{minutes // 60}:{minutes % 60:02d} h "
+                    "más de lo previsto",
+                }
+            )
+        incidents.sort(key=lambda incident: (incident["employee"], incident["date"]))
         return incidents
+
+    def _get_overtime_days(self, attendances, margin=1):
+        employees = self._get_report_employees()
+        tz = pytz.timezone(self.env.user.tz or "UTC")
+        start = tz.localize(datetime.combine(self.date_from, time.min))
+        end = tz.localize(datetime.combine(self.date_to + timedelta(days=1), time.min))
+        theoretical = {}
+        work_days = employees._list_work_time_per_day(start, end)
+        for employee in employees:
+            for day, hours in work_days.get(employee.id, []):
+                theoretical[(employee, day)] = hours
+        worked = {}
+        for attendance in attendances:
+            check_in = fields.Datetime.context_timestamp(self, attendance.check_in)
+            key = (attendance.employee_id, check_in.date())
+            worked[key] = worked.get(key, 0) + attendance.worked_hours
+        overtime = []
+        for (employee, day), hours in worked.items():
+            extra = hours - theoretical.get((employee, day), 0)
+            if extra > margin:
+                overtime.append((employee, day, hours, extra))
+        return overtime

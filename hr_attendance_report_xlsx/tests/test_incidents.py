@@ -144,3 +144,40 @@ class TestIncidents(TransactionCase):
         incidents = wizard._get_incidents(attendance)
         missing = [i for i in incidents if i["type"] == "Día sin fichar"]
         self.assertEqual(len(missing), 0)
+
+    def test_overtime(self):
+        """Más de 1 h extra en un día es incidencia; menos de 1 h, no."""
+        attendances = self.env["hr.attendance"].create(
+            [
+                {
+                    "employee_id": self.employee.id,
+                    "check_in": "2025-10-06 06:00:00",
+                    "check_out": "2025-10-06 16:30:00",
+                },
+                {
+                    "employee_id": self.employee.id,
+                    "check_in": "2025-10-07 06:00:00",
+                    "check_out": "2025-10-07 15:30:00",
+                },
+            ]
+        )
+        wizard = self._create_wizard(date(2025, 10, 6), date(2025, 10, 7))
+        incidents = wizard._get_incidents(attendances)
+        overtime = [i for i in incidents if i["type"] == "Exceso de horas"]
+        self.assertEqual(len(overtime), 1)
+        self.assertEqual(overtime[0]["date"], date(2025, 10, 6))
+        self.assertEqual(overtime[0]["detail"], "1:30 h más de lo previsto")
+
+    def test_overtime_exactly_one_hour(self):
+        """Exactamente 1 h de exceso no es incidencia (tiene que ser más de 1 h)."""
+        attendance = self.env["hr.attendance"].create(
+            {
+                "employee_id": self.employee.id,
+                "check_in": "2025-10-06 06:00:00",
+                "check_out": "2025-10-06 16:00:00",
+            }
+        )
+        wizard = self._create_wizard(date(2025, 10, 6), date(2025, 10, 6))
+        incidents = wizard._get_incidents(attendance)
+        overtime = [i for i in incidents if i["type"] == "Exceso de horas"]
+        self.assertEqual(len(overtime), 0)
