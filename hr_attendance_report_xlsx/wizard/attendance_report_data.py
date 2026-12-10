@@ -202,8 +202,7 @@ class AttendanceReportWizard(models.AbstractModel):
             ("request_date_from", "<=", self.date_to),
             ("request_date_to", ">=", self.date_from),
         ]
-        if self.employee_ids:
-            domain.append(("employee_id", "in", self.employee_ids.ids))
+        domain.append(("employee_id", "in", self._get_report_employees().ids))
         return (
             self.env["hr.leave"]
             .sudo()
