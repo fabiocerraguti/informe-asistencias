@@ -161,8 +161,10 @@ class AttendanceReportWizard(models.TransientModel):
 
     def action_export_excel(self):
         self.ensure_one()
-        attendances = self.env["hr.attendance"].search(
-            self._get_attendance_domain(), order="employee_id, check_in"
+        attendances = (
+            self.env["hr.attendance"]
+            .sudo()
+            .search(self._get_attendance_domain(), order="employee_id, check_in")
         )
         output = io.BytesIO()
         workbook = xlsxwriter.Workbook(output, {"in_memory": True, "date_1904": True})

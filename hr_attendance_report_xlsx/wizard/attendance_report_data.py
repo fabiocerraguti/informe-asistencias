@@ -18,20 +18,36 @@ class AttendanceReportWizard(models.AbstractModel):
             ("check_in", ">=", start.astimezone(pytz.UTC).replace(tzinfo=None)),
             ("check_in", "<=", end.astimezone(pytz.UTC).replace(tzinfo=None)),
         ]
-        if self.employee_ids:
-            domain.append(("employee_id", "in", self.employee_ids.ids))
+        domain.append(("employee_id", "in", self._get_report_employees().ids))
         return domain
 
+    def _get_allowed_employees(self):
+        user = self.env.user
+        employees = self.env["hr.employee"].sudo()
+        domain = [("resource_calendar_id", "!=", False)]
+        if user.has_group("hr_attendance.group_hr_attendance_manager"):
+            return employees.search(domain, order="name")
+        if user.has_group("hr_attendance.group_hr_attendance_officer"):
+            domain += [
+                "|",
+                ("user_id", "=", user.id),
+                ("attendance_manager_id", "=", user.id),
+            ]
+        else:
+            domain += [("user_id", "=", user.id)]
+        return employees.search(domain, order="name")
+
     def _get_report_employees(self):
+        allowed = self._get_allowed_employees()
         if self.employee_ids:
-            return self.employee_ids
-        return self.env["hr.employee"].search(
-            [("resource_calendar_id", "!=", False)], order="name"
-        )
+            return allowed & self.employee_ids
+        return allowed
 
     def _get_start_dates(self, employees):
         first_attendances = dict(
-            self.env["hr.attendance"]._read_group(
+            self.env["hr.attendance"]
+            .sudo()
+            ._read_group(
                 [("employee_id", "in", employees.ids)],
                 ["employee_id"],
                 ["check_in:min"],
@@ -188,8 +204,10 @@ class AttendanceReportWizard(models.AbstractModel):
         ]
         if self.employee_ids:
             domain.append(("employee_id", "in", self.employee_ids.ids))
-        return self.env["hr.leave"].search(
-            domain, order="employee_id, request_date_from"
+        return (
+            self.env["hr.leave"]
+            .sudo()
+            .search(domain, order="employee_id, request_date_from")
         )
 
     def _get_missing_days(self, attendances):

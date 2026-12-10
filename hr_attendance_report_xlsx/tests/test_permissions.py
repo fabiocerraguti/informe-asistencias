@@ -1,0 +1,84 @@
+from datetime import date
+
+from odoo.tests import TransactionCase, new_test_user
+
+
+class TestPermissions(TransactionCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.admin_user = new_test_user(
+            cls.env,
+            login="admin_asistencias",
+            groups="base.group_user,hr_attendance.group_hr_attendance_manager",
+        )
+        cls.officer_user = new_test_user(
+            cls.env,
+            login="responsable",
+            groups="base.group_user,hr_attendance.group_hr_attendance_officer",
+        )
+        cls.employee_user = new_test_user(
+            cls.env, login="empleado", groups="base.group_user"
+        )
+        Employee = cls.env["hr.employee"]
+        cls.officer = Employee.create(
+            {"name": "Responsable", "user_id": cls.officer_user.id}
+        )
+        cls.team_member = Employee.create(
+            {"name": "Miembro del equipo", "attendance_manager_id": cls.officer_user.id}
+        )
+        cls.employee = Employee.create(
+            {"name": "Empleado", "user_id": cls.employee_user.id}
+        )
+        cls.other = Employee.create({"name": "Otro empleado"})
+
+    def _employees_seen_by(self, user):
+        wizard = (
+            self.env["hr.attendance.report.wizard"]
+            .with_user(user)
+            .create(
+                {
+                    "period": "custom",
+                    "date_from": date(2025, 10, 6),
+                    "date_to": date(2025, 10, 12),
+                }
+            )
+        )
+        return wizard._get_report_employees()
+
+    def test_admin_sees_everyone(self):
+        """El administrador ve a todos los empleados."""
+        employees = self._employees_seen_by(self.admin_user)
+        self.assertIn(self.officer, employees)
+        self.assertIn(self.team_member, employees)
+        self.assertIn(self.employee, employees)
+        self.assertIn(self.other, employees)
+
+    def test_officer_sees_himself_and_team(self):
+        """El responsable ve a él mismo y a su equipo, y a nadie más."""
+        employees = self._employees_seen_by(self.officer_user)
+        self.assertEqual(employees, self.officer | self.team_member)
+
+    def test_employee_sees_only_himself(self):
+        """Un empleado sin rol solo se ve a sí mismo."""
+        employees = self._employees_seen_by(self.employee_user)
+        self.assertEqual(employees, self.employee)
+
+    def test_every_role_can_export(self):
+        """Los tres tipos de usuarios pueden sacar el excel entero."""
+        for user in (self.admin_user, self.officer_user, self.employee_user):
+            with self.subTest(user=user.login):
+                wizard = (
+                    self.env["hr.attendance.report.wizard"]
+                    .with_user(user)
+                    .create(
+                        {
+                            "period": "custom",
+                            "date_from": date(2025, 10, 6),
+                            "date_to": date(2025, 10, 12),
+                            "include_attendances": True,
+                        }
+                    )
+                )
+                wizard.action_export_excel()
+                self.assertTrue(wizard.excel_file)
