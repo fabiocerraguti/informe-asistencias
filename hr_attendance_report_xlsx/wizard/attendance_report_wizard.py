@@ -90,6 +90,11 @@ class AttendanceReportWizard(models.TransientModel):
         string="Empleados",
     )
 
+    allowed_employee_ids = fields.Many2many(
+        "hr.employee",
+        compute="_compute_allowed_employee_ids",
+    )
+
     include_attendances = fields.Boolean(
         string="Incluir detalle de fichajes",
         compute="_compute_include_attendances",
@@ -101,6 +106,12 @@ class AttendanceReportWizard(models.TransientModel):
 
     excel_file = fields.Binary(string="Archivo Excel", readonly=True)
     excel_filename = fields.Char(string="Nombre del archivo")
+
+    @api.depends("period")
+    @api.depends_context("uid")
+    def _compute_allowed_employee_ids(self):
+        for wizard in self:
+            wizard.allowed_employee_ids = wizard._get_allowed_employees()
 
     @api.depends("period", "year", "month")
     def _compute_date_from(self):
