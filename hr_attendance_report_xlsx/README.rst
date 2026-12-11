@@ -10,7 +10,7 @@ Uso
 
 #. Ir a **Asistencias → Informe Excel de Asistencias**.
 #. Elegir el periodo: semana, mes, año o fechas personalizadas.
-#. Elegir los empleados (si se deja vacío, se incluyen todos).
+#. Elegir los empleados (si se deja vacío, se incluyen todos los que puede ver el usuario).
 #. Marcar **Detalle de fichajes** si se quiere la hoja con cada fichaje.
 #. Pulsar **Exportar Excel**.
 
@@ -22,7 +22,8 @@ Hojas del Excel
 * **Semanal**: detalle por empleado y semana (de lunes a domingo).
 * **Mensual**: detalle por empleado y mes. Solo aparece si el periodo abarca más de un mes.
 * **Ausencias**: ausencias del periodo, aprobadas y pendientes.
-* **Incidencias**: fichajes sin salida, ausencias pendientes de aprobar y días sin fichar y días con más 1 h de exceso sobre el horario.
+* **Incidencias**: fichajes sin salida, ausencias pendientes de aprobar, días sin fichar
+  y días con más de 1 h de exceso sobre el horario.
 * **Fichajes**: cada entrada y salida. Solo aparece si se marca *Detalle de fichajes*.
 
 Cómo se calcula
@@ -37,17 +38,43 @@ Cómo se calcula
 No se cuentan los días anteriores a la fecha de alta del empleado, que se toma como
 la fecha más antigua entre su creación en Odoo y su primer fichaje.
 
+Permisos
+========
+
+Cualquier usuario interno puede sacar el informe, pero cada uno ve solo a los empleados
+que le corresponden según su rol en Asistencias:
+
+* **Administrador de Asistencias**: todos los empleados.
+* **Responsable**: él mismo y los empleados que le tienen como aprobador de
+  *Asistencia* en su ficha (*Información de trabajo → Aprobadores*).
+* **Resto de usuarios**: solo él mismo.
+
+El desplegable de empleados del formulario solo ofrece a los empleados permitidos.
+Los datos (fichajes, ausencias…) se leen respetando los permisos que cada usuario
+tiene en Odoo.
+
 Configuración
 =============
+
+Horarios
+--------
 
 El teórico sale del horario asignado a cada empleado
 (ficha del empleado → *Información de trabajo* → *Horas laborables*):
 
 * Cada empleado puede tener su propio horario (20 h, 40 h…), con distintas horas cada día.
   Los días sin horas en el horario no cuentan como laborables.
-* Para la jornada intensiva de verano, se añaden al horario líneas con
-  *Fecha de inicio* y *Fecha de finalización* (visibles en modo desarrollador).
 * Los festivos se configuran como ausencias públicas del horario.
+
+Jornada intensiva de verano
+---------------------------
+
+#. Crear un horario con las horas de verano, por ejemplo *Intensivo*, de 8:00 a 15:00.
+#. Abrir el horario normal y, en **Horario de verano**, elegir el horario intensivo.
+#. Indicar el día y el mes de inicio y de fin (por defecto, del 1 de julio al 31 de agosto).
+
+Las fechas no llevan año, así que se aplica automáticamente todos los años. El cambio
+afecta a todos los cálculos de Odoo que usan ese horario, no solo al informe.
 
 Limitaciones conocidas
 ======================
@@ -62,4 +89,5 @@ Pruebas
 
 Los tests están en ``tests/`` y comprueban las fechas de los periodos, la validación
 de fechas, los cálculos (teórico, real, ausencias, festivos, fecha de alta, horarios
-de 20 h) y las incidencias.
+de 20 h, horario de verano), las incidencias (incluido el exceso de horas) y los
+permisos de cada tipo de usuario.
