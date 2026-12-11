@@ -1,0 +1,59 @@
+from odoo import fields, models
+
+from odoo.addons.resource.models.utils import Intervals
+
+MONTHS = [
+    ("1", "Enero"),
+    ("2", "Febrero"),
+    ("3", "Marzo"),
+    ("4", "Abril"),
+    ("5", "Mayo"),
+    ("6", "Junio"),
+    ("7", "Julio"),
+    ("8", "Agosto"),
+    ("9", "Septiembre"),
+    ("10", "Octubre"),
+    ("11", "Noviembre"),
+    ("12", "Diciembre"),
+]
+
+
+class ResourceCalendar(models.Model):
+    _inherit = "resource.calendar"
+
+    summer_calendar_id = fields.Many2one(
+        "resource.calendar", string="Horario de verano"
+    )
+    summer_start_day = fields.Integer(string="Desde el día", default=1)
+    summer_start_month = fields.Selection(MONTHS, string="del mes", default="7")
+    summer_end_day = fields.Integer(string="Hasta el día", default=31)
+    summer_end_month = fields.Selection(MONTHS, string="del mes", default="8")
+
+    def _is_summer_day(self, day):
+        start = (int(self.summer_start_month), self.summer_start_day)
+        end = (int(self.summer_end_month), self.summer_end_day)
+        current = (day.month, day.day)
+        if start <= end:
+            return start <= current <= end
+        return current >= start or current <= end
+
+    def _attendance_intervals_batch(
+        self, start_dt, end_dt, resources=None, domain=None, tz=None, lunch=False
+    ):
+        result = super()._attendance_intervals_batch(
+            start_dt, end_dt, resources=resources, domain=domain, tz=tz, lunch=lunch
+        )
+        if not self.summer_calendar_id:
+            return result
+        summer = super(
+            ResourceCalendar, self.summer_calendar_id
+        )._attendance_intervals_batch(
+            start_dt, end_dt, resources=resources, domain=domain, tz=tz, lunch=lunch
+        )
+        for key, intervals in result.items():
+            normal_part = [i for i in intervals if not self._is_summer_day(i[0].date())]
+            summer_part = [
+                i for i in summer.get(key, []) if self._is_summer_day(i[0].date())
+            ]
+            result[key] = Intervals(normal_part + summer_part)
+        return result

@@ -9,6 +9,7 @@
     "depends": ["hr_attendance", "hr_holidays"],
     "data": [
         "security/ir.model.access.csv",
+        "views/resource_calendar_views.xml",
         "wizard/attendance_report_wizard_views.xml",
     ],
     "application": False,

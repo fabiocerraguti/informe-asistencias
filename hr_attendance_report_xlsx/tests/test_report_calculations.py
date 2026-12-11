@@ -191,3 +191,44 @@ class TestReportCalculations(TransactionCase):
         wizard = self._create_wizard(date(2025, 10, 6), date(2025, 10, 12), employee)
         week = wizard._get_period_data(self.env["hr.attendance"])[0]
         self.assertAlmostEqual(week["theoretical_hours"], 20)
+
+    def test_summer_calendar(self):
+        """Con horario de verano, julio usa el intensivo y junio el normal."""
+        lines = []
+        for day in range(5):
+            lines.append(
+                (
+                    0,
+                    0,
+                    {
+                        "name": f"Intensivo {day}",
+                        "dayofweek": str(day),
+                        "hour_from": 8,
+                        "hour_to": 15,
+                        "day_period": "morning",
+                    },
+                )
+            )
+
+        summer = self.env["resource.calendar"].create(
+            {
+                "name": "Intensivo de prueba",
+                "tz": "Europe/Madrid",
+                "attendance_ids": lines,
+            }
+        )
+        self.calendar.summer_calendar_id = summer
+        employee = self.env["hr.employee"].create(
+            {"name": "Empleado de verano", "resource_calendar_id": self.calendar.id}
+        )
+        self.env["hr.attendance"].create(
+            {
+                "employee_id": employee.id,
+                "check_in": "2025-01-02 07:00:00",
+                "check_out": "2025-01-02 15:00:00",
+            }
+        )
+        wizard = self._create_wizard(date(2025, 6, 23), date(2025, 7, 13), employee)
+        rows = wizard._get_period_data(self.env["hr.attendance"])
+        theoretical = [row["theoretical_hours"] for row in rows]
+        self.assertEqual(theoretical, [40, 36, 35])
