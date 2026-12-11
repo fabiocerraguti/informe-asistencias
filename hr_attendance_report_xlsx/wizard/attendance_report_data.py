@@ -23,7 +23,7 @@ class AttendanceReportWizard(models.AbstractModel):
 
     def _get_allowed_employees(self):
         user = self.env.user
-        employees = self.env["hr.employee"].sudo()
+        employees = self.env["hr.employee"]
         domain = [("resource_calendar_id", "!=", False)]
         if user.has_group("hr_attendance.group_hr_attendance_manager"):
             return employees.search(domain, order="name")
@@ -45,9 +45,7 @@ class AttendanceReportWizard(models.AbstractModel):
 
     def _get_start_dates(self, employees):
         first_attendances = dict(
-            self.env["hr.attendance"]
-            .sudo()
-            ._read_group(
+            self.env["hr.attendance"]._read_group(
                 [("employee_id", "in", employees.ids)],
                 ["employee_id"],
                 ["check_in:min"],
@@ -203,10 +201,8 @@ class AttendanceReportWizard(models.AbstractModel):
             ("request_date_to", ">=", self.date_from),
         ]
         domain.append(("employee_id", "in", self._get_report_employees().ids))
-        return (
-            self.env["hr.leave"]
-            .sudo()
-            .search(domain, order="employee_id, request_date_from")
+        return self.env["hr.leave"].search(
+            domain, order="employee_id, request_date_from"
         )
 
     def _get_missing_days(self, attendances):
