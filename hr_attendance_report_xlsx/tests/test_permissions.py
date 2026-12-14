@@ -82,3 +82,50 @@ class TestPermissions(TransactionCase):
                 )
                 wizard.action_export_excel()
                 self.assertTrue(wizard.excel_file)
+
+    def test_employee_sees_only_his_leaves(self):
+        """Un empleado sin rol solo ve sus propias ausencias."""
+        leave_type = self.env["hr.leave.type"].create(
+            {
+                "name": "Baja de prueba",
+                "requires_allocation": "no",
+                "leave_validation_type": "no_validation",
+            }
+        )
+        for employee in (self.employee, self.other):
+            self.env["hr.leave"].create(
+                {
+                    "employee_id": employee.id,
+                    "holiday_status_id": leave_type.id,
+                    "request_date_from": date(2025, 10, 8),
+                    "request_date_to": date(2025, 10, 8),
+                }
+            )
+        wizard = (
+            self.env["hr.attendance.report.wizard"]
+            .with_user(self.employee_user)
+            .create(
+                {
+                    "period": "custom",
+                    "date_from": date(2025, 10, 6),
+                    "date_to": date(2025, 10, 12),
+                }
+            )
+        )
+        leaves = wizard._get_leaves()
+        self.assertEqual(leaves.employee_id, self.employee)
+
+    def test_dropdown_offers_only_allowed(self):
+        """El desplegable del responsable solo ofrece a él y a su equipo."""
+        wizard = (
+            self.env["hr.attendance.report.wizard"]
+            .with_user(self.officer_user)
+            .create(
+                {
+                    "period": "custom",
+                    "date_from": date(2025, 10, 6),
+                    "date_to": date(2025, 10, 12),
+                }
+            )
+        )
+        self.assertEqual(wizard.allowed_employee_ids, self.officer | self.team_member)
