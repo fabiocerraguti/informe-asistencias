@@ -32,3 +32,16 @@ class TestDateValidation(TransactionCase):
         )
         self.assertEqual(wizard.date_from, date(2026, 10, 1))
         self.assertEqual(wizard.date_to, date(2026, 10, 31))
+
+    def test_summer_date_does_not_exist(self):
+        """No se puede guardar un horario de verano con una fecha que no existe."""
+        summer = self.env["resource.calendar"].create({"name": "Intensivo de prueba"})
+        with self.assertRaises(ValidationError):
+            self.env["resource.calendar"].create(
+                {
+                    "name": "Horario de prueba",
+                    "summer_calendar_id": summer.id,
+                    "summer_end_day": 31,
+                    "summer_end_month": "6",
+                }
+            )

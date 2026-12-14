@@ -1,4 +1,7 @@
-from odoo import fields, models
+from datetime import date
+
+from odoo import api, fields, models
+from odoo.exceptions import ValidationError
 
 from odoo.addons.resource.models.utils import Intervals
 
@@ -28,6 +31,26 @@ class ResourceCalendar(models.Model):
     summer_start_month = fields.Selection(MONTHS, string="del mes", default="7")
     summer_end_day = fields.Integer(string="Hasta el día", default=31)
     summer_end_month = fields.Selection(MONTHS, string="del mes", default="8")
+
+    @api.constrains(
+        "summer_calendar_id",
+        "summer_start_day",
+        "summer_start_month",
+        "summer_end_day",
+        "summer_end_month",
+    )
+    def _check_summer_dates(self):
+        for calendar in self.filtered("summer_calendar_id"):
+            for day, month in (
+                (calendar.summer_start_day, calendar.summer_start_month),
+                (calendar.summer_end_day, calendar.summer_end_month),
+            ):
+                try:
+                    date(2024, int(month), day)
+                except ValueError as error:
+                    raise ValidationError(
+                        self.env._("Las fechas del horario de verano no son válidas.")
+                    ) from error
 
     def _is_summer_day(self, day):
         start = (int(self.summer_start_month), self.summer_start_day)
