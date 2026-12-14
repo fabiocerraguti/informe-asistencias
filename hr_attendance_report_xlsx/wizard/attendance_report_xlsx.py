@@ -155,6 +155,7 @@ class AttendanceReportWizard(models.AbstractModel):
                 "Ausencias",
                 "Vacaciones, bajas y otras ausencias, aprobadas y pendientes",
             ),
+            ("Teletrabajo", "Dónde ha trabajado cada empleado cada día"),
             (
                 "Incidencias",
                 "Situaciones a revisar: fichajes sin salida, ausencias sin aprobar, "
@@ -497,6 +498,57 @@ class AttendanceReportWizard(models.AbstractModel):
         sheet.write(0, 0, "Ausencias", formats["title"])
         sheet.write(
             1, 0, "Ausencias del periodo: aprobadas y pendientes", formats["subtitle"]
+        )
+        sheet.set_row(3, 30)
+
+        sheet.add_table(
+            3,
+            0,
+            3 + max(len(rows), 1),
+            len(headers) - 1,
+            {"data": rows, "style": "Table Style Light 1", "columns": columns},
+        )
+
+        sheet.hide_gridlines(2)
+        sheet.autofit()
+        sheet.set_column(0, 0, 22)
+        sheet.freeze_panes(4, 0)
+
+    def _write_sheet_teletrabajo(self, workbook, formats, telework):
+        sheet = workbook.add_worksheet("Teletrabajo")
+        headers = ["Empleado", "Departamento", "Fecha", "Día", "Ubicación", "Tipo"]
+        columns = [
+            {"header": h, "header_format": formats["header_dark"]} for h in headers
+        ]
+        columns[2]["formats"] = formats["date"]
+        day_names = [
+            "Lunes",
+            "Martes",
+            "Miércoles",
+            "Jueves",
+            "Viernes",
+            "Sábado",
+            "Domingo",
+        ]
+        types = {"home": "Casa", "office": "Oficina", "other": "Otro"}
+        rows = []
+        for line in telework:
+            rows.append(
+                [
+                    line["employee"],
+                    line["department"],
+                    line["date"],
+                    day_names[line["date"].weekday()],
+                    line["location"],
+                    types.get(line["location_type"], ""),
+                ]
+            )
+        sheet.write(0, 0, "Teletrabajo", formats["title"])
+        sheet.write(
+            1,
+            0,
+            "Dónde ha trabajado cada empleado cada día del periodo",
+            formats["subtitle"],
         )
         sheet.set_row(3, 30)
 

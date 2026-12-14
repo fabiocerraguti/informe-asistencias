@@ -205,6 +205,9 @@ class AttendanceReportWizard(models.AbstractModel):
             domain, order="employee_id, request_date_from"
         )
 
+    def _get_telework(self):
+        return []
+
     def _get_missing_days(self, attendances):
         yesterday = fields.Date.context_today(self) - timedelta(days=1)
         last_day = min(self.date_to, yesterday)
