@@ -273,3 +273,16 @@ class TestReportCalculations(TransactionCase):
         rows = wizard._get_period_data(self.env["hr.attendance"], "month")
         theoretical = [row["theoretical_hours"] for row in rows]
         self.assertEqual(theoretical, [16, 24])
+
+    def test_show_monthly(self):
+        """La hoja Mensual solo sale si el periodo abarca más de un mes."""
+        one_month = self._create_wizard(date(2025, 10, 1), date(2025, 10, 31))
+        two_months = self._create_wizard(date(2025, 9, 29), date(2025, 10, 5))
+        self.assertFalse(one_month._show_monthly())
+        self.assertTrue(two_months._show_monthly())
+
+    def test_year_period_dates(self):
+        """Al elegir un ño, el periodo va del 1 de enero al 31 de diciembre."""
+        wizard = self.Wizard.create({"period": "year", "year": "2025"})
+        self.assertEqual(wizard.date_from, date(2025, 1, 1))
+        self.assertEqual(wizard.date_to, date(2025, 12, 31))
