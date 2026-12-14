@@ -27,10 +27,10 @@ class ResourceCalendar(models.Model):
     summer_calendar_id = fields.Many2one(
         "resource.calendar", string="Horario de verano"
     )
-    summer_start_day = fields.Integer(string="Desde el día", default=1)
-    summer_start_month = fields.Selection(MONTHS, string="del mes", default="7")
-    summer_end_day = fields.Integer(string="Hasta el día", default=31)
-    summer_end_month = fields.Selection(MONTHS, string="del mes", default="8")
+    summer_start_day = fields.Integer(string="Día de inicio", default=1)
+    summer_start_month = fields.Selection(MONTHS, string="Mes de inicio", default="7")
+    summer_end_day = fields.Integer(string="Día de fin", default=31)
+    summer_end_month = fields.Selection(MONTHS, string="Mes de fin", default="8")
 
     @api.constrains(
         "summer_calendar_id",
