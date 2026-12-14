@@ -122,7 +122,9 @@ class AttendanceReportWizard(models.AbstractModel):
 
         sheet.write(0, 0, "Informe de asistencias", formats["title"])
         period_label = dict(self._fields["period"].selection)[self.period]
-        employees = ", ".join(self.employee_ids.mapped("name")) or "Todos"
+        employees = (
+            ", ".join(self.employee_ids.mapped("name")) or "Todos los que puedes ver"
+        )
         now = fields.Datetime.context_timestamp(self, fields.Datetime.now())
 
         period_text = (
@@ -155,7 +157,8 @@ class AttendanceReportWizard(models.AbstractModel):
             ),
             (
                 "Incidencias",
-                "Situaciones a revisar: fichajes sin salida, días sin fichar…",
+                "Situaciones a revisar: fichajes sin salida, ausencias sin aprobar, "
+                "días sin fichar y días con más de 1 h de esceso",
             ),
         ]
 
@@ -180,11 +183,16 @@ class AttendanceReportWizard(models.AbstractModel):
         row += 2
         sheet.write(row, 0, "Cómo se calcula", formats["section"])
         calculations = [
-            ("Real", "Horas fichadas: de la entrada a la salida de cada fichaje."),
+            (
+                "Real",
+                "Horas fichadas: de la entrada a la salida de cada fichaje, "
+                "descontando la pausa de la comida si el fichaje la incluye.",
+            ),
             (
                 "Teórico",
                 "Horas que debía trabajar según su horario en Odoo, "
-                "sin contar festivos ni ausencias aprobadas.",
+                "sin contar festivos ni ausencias aprobadas. "
+                "Si su horario tiene jornada de verano, en esas fechas se usa esa.",
             ),
             ("Ausencias", "Horas de vacaciones, bajas y otras ausencias aprobadas."),
             ("Validación", "Real − Teórico."),
