@@ -232,3 +232,44 @@ class TestReportCalculations(TransactionCase):
         rows = wizard._get_period_data(self.env["hr.attendance"])
         theoretical = [row["theoretical_hours"] for row in rows]
         self.assertEqual(theoretical, [40, 36, 35])
+
+    def test_week_starts_mid_period(self):
+        """Si el periodo empieza en jueves, la semana solo cuenta desde el jueves"""
+        wizard = self._create_wizard(date(2025, 10, 9), date(2025, 10, 12))
+        rows = wizard._get_period_data(self.env["hr.attendance"])
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["date_from"], date(2025, 10, 9))
+        self.assertAlmostEqual(rows[0]["theoretical_hours"], 16)
+
+    def test_summary_adds_up_weeks(self):
+        """El Resumen suma las horas de todas las semanas del empleado."""
+        attendances = self.env["hr.attendance"].create(
+            [
+                {
+                    "employee_id": self.employee.id,
+                    "check_in": "2025-10-06 06:00:00",
+                    "check_out": "2025-10-06 14:00:00",
+                },
+                {
+                    "employee_id": self.employee.id,
+                    "check_in": "2025-10-13 06:00:00",
+                    "check_out": "2025-10-13 14:00:00",
+                },
+            ]
+        )
+        wizard = self._create_wizard(date(2025, 10, 6), date(2025, 10, 19))
+        weeks = wizard._get_period_data(attendances)
+        summary = wizard._get_summary_data(weeks)
+        self.assertEqual(len(weeks), 2)
+        self.assertEqual(len(summary), 1)
+        self.assertEqual(summary[0]["days"], 2)
+        self.assertAlmostEqual(summary[0]["worked_hours"], 14)
+        self.assertAlmostEqual(summary[0]["theoretical_hours"], 80)
+        self.assertAlmostEqual(summary[0]["validation_hours"], -66)
+
+    def test_month_grouping(self):
+        """Agrupado por meses, cada mes cuenta solo sus días."""
+        wizard = self._create_wizard(date(2025, 9, 29), date(2025, 10, 5))
+        rows = wizard._get_period_data(self.env["hr.attendance"], "month")
+        theoretical = [row["theoretical_hours"] for row in rows]
+        self.assertEqual(theoretical, [16, 24])
