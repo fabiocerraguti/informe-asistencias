@@ -182,6 +182,7 @@ class AttendanceReportWizard(models.TransientModel):
         weekly_data = self._get_period_data(attendances)
         summary_data = self._get_summary_data(weekly_data)
         leaves = self._get_leaves(states=("validate", "confirm", "validate1"))
+        telework = self._get_telework()
         incidents = self._get_incidents(attendances)
 
         self._write_sheet_info(workbook, formats)
@@ -191,6 +192,7 @@ class AttendanceReportWizard(models.TransientModel):
             monthly_data = self._get_period_data(attendances, "month")
             self._write_sheet_mensual(workbook, formats, monthly_data)
         self._write_sheet_ausencias(workbook, formats, leaves)
+        self._write_sheet_teletrabajo(workbook, formats, telework)
         self._write_sheet_incidencias(workbook, formats, incidents)
         if self.include_attendances:
             self._write_sheet_fichajes(workbook, formats, attendances)
