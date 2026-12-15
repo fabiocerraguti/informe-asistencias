@@ -1,0 +1,17 @@
+<odoo noupdate="1">
+    <record id="resource_calendar_intensive" model="resource.calendar">
+        <field name="name">Intensivo</field>
+        <field name="tz">Europe/Madrid</field>
+        <field
+            name="attendance_ids"
+            eval="[
+                (5, 0, 0),
+                (0, 0, {'name': 'Lunes', 'dayofweek': '0', 'hour_from': 8, 'hour_to': 15, 'day_period': 'morning'}),
+                (0, 0, {'name': 'Martes', 'dayofweek': '1', 'hour_from': 8, 'hour_to': 15, 'day_period': 'morning'}),
+                (0, 0, {'name': 'Miércoles', 'dayofweek': '2', 'hour_from': 8, 'hour_to': 15, 'day_period': 'morning'}),
+                (0, 0, {'name': 'Jueves', 'dayofweek': '3', 'hour_from': 8, 'hour_to': 15, 'day_period': 'morning'}),
+                (0, 0, {'name': 'Viernes', 'dayofweek': '4', 'hour_from': 8, 'hour_to': 15, 'day_period': 'morning'}),
+            ]"
+        />
+    </record>
+</odoo>

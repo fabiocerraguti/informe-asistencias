@@ -66,15 +66,20 @@ El teórico sale del horario asignado a cada empleado
   Los días sin horas en el horario no cuentan como laborables.
 * Los festivos se configuran como ausencias públicas del horario.
 
+
 Jornada intensiva de verano
 ---------------------------
 
-#. Crear un horario con las horas de verano, por ejemplo *Intensivo*, de 8:00 a 15:00.
-#. Abrir el horario normal y, en **Horario de verano**, elegir el horario intensivo.
-#. Indicar el día y el mes de inicio y de fin (por defecto, del 1 de julio al 31 de agosto).
+Al instalar el módulo se crea un horario *Intensivo*, de lunes a viernes de 8:00 a 15:00.
+Para usarlo:
 
-Las fechas no llevan año, así que se aplica automáticamente todos los años. El cambio
-afecta a todos los cálculos de Odoo que usan ese horario, no solo al informe.
+#. Abrir el horario normal (*Empleados → Configuración → Horarios de trabajo*).
+#. En el bloque **Jornada de verano**, elegir *Intensivo* en **Horario de verano**.
+#. Revisar las fechas (por defecto, del 1 de julio al 31 de agosto).
+
+Las fechas no llevan año, así que se aplica automáticamente todos los años. Cada horario
+puede tener su propio horario de verano, o ninguno. El cambio afecta a todos los cálculos
+de Odoo que usan ese horario, no solo al informe.
 
 Limitaciones conocidas
 ======================
@@ -87,7 +92,10 @@ Limitaciones conocidas
 Pruebas
 =======
 
-Los tests están en ``tests/`` y comprueban las fechas de los periodos, la validación
-de fechas, los cálculos (teórico, real, ausencias, festivos, fecha de alta, horarios
-de 20 h, horario de verano), las incidencias (incluido el exceso de horas) y los
-permisos de cada tipo de usuario.
+Los tests están en ``tests/`` y comprueban:
+
+* **Periodos y fechas**: meses, año, cuándo sale la hoja Mensual y validación de fechas.
+* **Cálculos**: teórico, real, ausencias, festivos, fecha de alta, horario de 20 h,
+  jornada de verano, semanas que empiezan a mitad, suma del Resumen y meses.
+* **Incidencias**: los cuatro tipos y los casos en que no deben salir.
+* **Permisos**: qué empleados y qué ausencias ve cada tipo de usuario.
