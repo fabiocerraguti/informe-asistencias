@@ -92,7 +92,10 @@ Limitaciones conocidas
 Pruebas
 =======
 
-Los tests están en ``tests/`` y comprueban las fechas de los periodos, la validación
-de fechas, los cálculos (teórico, real, ausencias, festivos, fecha de alta, horarios
-de 20 h, horario de verano), las incidencias (incluido el exceso de horas) y los
-permisos de cada tipo de usuario.
+Los tests están en ``tests/`` y comprueban:
+
+* **Periodos y fechas**: meses, año, cuándo sale la hoja Mensual y validación de fechas.
+* **Cálculos**: teórico, real, ausencias, festivos, fecha de alta, horario de 20 h,
+  jornada de verano, semanas que empiezan a mitad, suma del Resumen y meses.
+* **Incidencias**: los cuatro tipos y los casos en que no deben salir.
+* **Permisos**: qué empleados y qué ausencias ve cada tipo de usuario.
