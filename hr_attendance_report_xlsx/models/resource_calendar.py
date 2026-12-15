@@ -25,12 +25,33 @@ class ResourceCalendar(models.Model):
     _inherit = "resource.calendar"
 
     summer_calendar_id = fields.Many2one(
-        "resource.calendar", string="Horario de verano"
+        "resource.calendar",
+        string="Horario de verano",
+        help="Horario que se usa automáticamente entre las fechas de inicio y fin, "
+        "todos los años. Déjalo vacío si este horario no tiene jornada de verano.",
     )
-    summer_start_day = fields.Integer(string="Día de inicio", default=1)
-    summer_start_month = fields.Selection(MONTHS, string="Mes de inicio", default="7")
-    summer_end_day = fields.Integer(string="Día de fin", default=31)
-    summer_end_month = fields.Selection(MONTHS, string="Mes de fin", default="8")
+    summer_start_day = fields.Integer(
+        string="Día de inicio",
+        default=1,
+        help="Día en que empieza la jornada de verano",
+    )
+    summer_start_month = fields.Selection(
+        MONTHS,
+        string="Mes de inicio",
+        default="7",
+        help="Mes en que empieza la jornada de verano",
+    )
+    summer_end_day = fields.Integer(
+        string="Día de fin",
+        default=31,
+        help="Último día de la jornada de verano, incluido",
+    )
+    summer_end_month = fields.Selection(
+        MONTHS,
+        string="Mes de fin",
+        default="8",
+        help="Mes en que termina la jornada de verano",
+    )
 
     @api.constrains(
         "summer_calendar_id",
