@@ -286,3 +286,13 @@ class TestReportCalculations(TransactionCase):
         wizard = self.Wizard.create({"period": "year", "year": "2025"})
         self.assertEqual(wizard.date_from, date(2025, 1, 1))
         self.assertEqual(wizard.date_to, date(2025, 12, 31))
+
+    def test_intensive_calendar_from_data(self):
+        """El módulo crea el horario Intensivo de 8 a 15, 35 h a la semana."""
+        intensive = self.env.ref(
+            "hr_attendance_report_xlsx.resource_calendar_intensive"
+        )
+        self.assertEqual(len(intensive.attendance_ids), 5)
+        self.assertAlmostEqual(
+            sum(intensive.attendance_ids.mapped("duration_hours")), 35
+        )
