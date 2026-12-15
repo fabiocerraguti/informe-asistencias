@@ -296,3 +296,4 @@ class TestReportCalculations(TransactionCase):
         self.assertAlmostEqual(
             sum(intensive.attendance_ids.mapped("duration_hours")), 35
         )
+        self.assertEqual(intensive.full_time_required_hours, 35)

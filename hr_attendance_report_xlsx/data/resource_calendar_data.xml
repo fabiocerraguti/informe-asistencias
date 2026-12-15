@@ -2,6 +2,7 @@
     <record id="resource_calendar_intensive" model="resource.calendar">
         <field name="name">Intensivo</field>
         <field name="tz">Europe/Madrid</field>
+        <field name="full_time_required_hours">35</field>
         <field
             name="attendance_ids"
             eval="[
