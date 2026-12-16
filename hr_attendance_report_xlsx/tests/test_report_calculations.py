@@ -136,7 +136,7 @@ class TestReportCalculations(TransactionCase):
         self.assertAlmostEqual(week["leave_hours"], 0)
 
     def test_start_day_mid_week(self):
-        """Primer fichaje un miércoles: Teórico solo desde ese dia (24 h)."""
+        """Primer fichaje un miércoles: Teórico solo desde ese día (24 h)."""
         new_employee = self.env["hr.employee"].create(
             {"name": "Empleado nuevo", "resource_calendar_id": self.calendar.id}
         )
@@ -282,7 +282,7 @@ class TestReportCalculations(TransactionCase):
         self.assertTrue(two_months._show_monthly())
 
     def test_year_period_dates(self):
-        """Al elegir un ño, el periodo va del 1 de enero al 31 de diciembre."""
+        """Al elegir un año, el periodo va del 1 de enero al 31 de diciembre."""
         wizard = self.Wizard.create({"period": "year", "year": "2025"})
         self.assertEqual(wizard.date_from, date(2025, 1, 1))
         self.assertEqual(wizard.date_to, date(2025, 12, 31))

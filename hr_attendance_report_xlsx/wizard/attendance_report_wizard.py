@@ -30,7 +30,7 @@ class AttendanceReportWizard(models.TransientModel):
         default="month",
         required=True,
         help="Semana: elige cualquier día de la semana en 'Desde' "
-        "y se eñegira la semana completa, de lunes a domingo. "
+        "y se elegirá la semana completa, de lunes a domingo. "
         "Mes: elige un año y mes. "
         "Año: elige un año. "
         "Personalizado: elige 'Desde' y 'Hasta'.",

@@ -88,7 +88,7 @@ class TestIncidents(TransactionCase):
         self.assertEqual(missing[0]["detail"], "Debía trabajar 8 h y no hay fichajes")
 
     def test_missing_day_ignores_approved_leave(self):
-        """Un día con ausencia aprobadan no es día sin fichar."""
+        """Un día con ausencia aprobada no es día sin fichar."""
         attendance = self.env["hr.attendance"].create(
             {
                 "employee_id": self.employee.id,

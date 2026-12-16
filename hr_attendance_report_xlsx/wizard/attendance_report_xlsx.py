@@ -162,7 +162,7 @@ class AttendanceReportWizard(models.AbstractModel):
             (
                 "Incidencias",
                 "Situaciones a revisar: fichajes sin salida, ausencias sin aprobar, "
-                "días sin fichar y días con más de 1 h de esceso",
+                "días sin fichar y días con más de 1 h de exceso",
             ),
         ]
 
