@@ -356,25 +356,24 @@ class AttendanceReportWizard(models.AbstractModel):
             sheet.write_number(row, 11, data["missing_checkout"], text)
 
         last_row = 3 + len(weekly_data)
-        for criteria, color in (("<", "negative"), (">", "positive")):
-            sheet.conditional_format(
-                4,
-                10,
-                last_row,
-                10,
-                {
-                    "type": "cell",
-                    "criteria": criteria,
-                    "value": 0,
-                    "format": formats[color],
-                },
-            )
+        if weekly_data:
+            for criteria, color in (("<", "negative"), (">", "positive")):
+                sheet.conditional_format(
+                    4,
+                    10,
+                    last_row,
+                    10,
+                    {
+                        "type": "cell",
+                        "criteria": criteria,
+                        "value": 0,
+                        "format": formats[color],
+                    },
+                )
 
         sheet.hide_gridlines(2)
         sheet.autofilter(3, 0, last_row, len(headers) - 1)
         sheet.autofit()
-        sheet.set_column(0, 0, 22)
-        sheet.freeze_panes(4, 0)
 
     def _write_sheet_mensual(self, workbook, formats, monthly_data):
         sheet = workbook.add_worksheet("Mensual")
