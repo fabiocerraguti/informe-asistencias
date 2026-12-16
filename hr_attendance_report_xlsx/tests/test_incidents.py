@@ -1,5 +1,6 @@
 from datetime import date
 
+from odoo import fields
 from odoo.tests import TransactionCase
 
 
@@ -53,6 +54,17 @@ class TestIncidents(TransactionCase):
         self.assertEqual(incidents[0]["type"], "Fichaje sin salida")
         self.assertEqual(incidents[0]["date"], date(2025, 10, 6))
         self.assertEqual(incidents[0]["detail"], "Entrada a las 09:00 sin salida")
+
+    def test_open_attendance_today_is_not_incident(self):
+        """Quien ha fichado hoy y sigue trabajando no sale como sin salida."""
+        self.env["hr.attendance"].create(
+            {"employee_id": self.employee.id, "check_in": fields.Datetime.now()}
+        )
+        today = fields.Date.context_today(self.Wizard)
+        wizard = self._create_wizard(today, today)
+        attendances = self.env["hr.attendance"].search(wizard._get_attendance_domain())
+        types = {incident["type"] for incident in wizard._get_incidents(attendances)}
+        self.assertNotIn("Fichaje sin salida", types)
 
     def test_pending_leave(self):
         """Una ausencia sin aprobar aparece como incidencia."""

@@ -93,6 +93,7 @@ class AttendanceReportWizard(models.AbstractModel):
                     weeks[(employee, start)] = row
                 start = date_utils.end_of(start, group) + timedelta(days=1)
 
+        today = fields.Date.context_today(self)
         for attendance in attendances:
             check_in = fields.Datetime.context_timestamp(self, attendance.check_in)
             start = date_utils.start_of(check_in.date(), group)
@@ -104,7 +105,7 @@ class AttendanceReportWizard(models.AbstractModel):
             data = weeks[key]
             data["days"].add(check_in.date())
             data["worked_hours"] += attendance.worked_hours
-            if not attendance.check_out:
+            if not attendance.check_out and check_in.date() < today:
                 data["missing_checkout"] += 1
 
         tz = pytz.timezone(self.env.user.tz or "UTC")
@@ -261,9 +262,10 @@ class AttendanceReportWizard(models.AbstractModel):
 
     def _get_incidents(self, attendances):
         incidents = []
+        today = fields.Date.context_today(self)
         for attendance in attendances:
-            if not attendance.check_out:
-                check_in = fields.Datetime.context_timestamp(self, attendance.check_in)
+            check_in = fields.Datetime.context_timestamp(self, attendance.check_in)
+            if not attendance.check_out and check_in.date() < today:
                 incidents.append(
                     {
                         "employee": attendance.employee_id.name,
@@ -297,7 +299,6 @@ class AttendanceReportWizard(models.AbstractModel):
                     "detail": f"Debía trabajar {hours:g} h y no hay fichajes",
                 }
             )
-        incidents.sort(key=lambda incident: (incident["employee"], incident["date"]))
 
         for employee, day, _hours, extra in self._get_overtime_days(attendances):
             minutes = round(extra * 60)
