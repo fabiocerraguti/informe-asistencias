@@ -22,9 +22,12 @@ Hojas del Excel
 * **Semanal**: detalle por empleado y semana (de lunes a domingo).
 * **Mensual**: detalle por empleado y mes. Solo aparece si el periodo abarca más de un mes.
 * **Ausencias**: ausencias del periodo, aprobadas y pendientes.
+* **Teletrabajo**: días de teletrabajo del periodo, aprobados y solicitados.
+  No aparecen los rechazados ni los borradores.
 * **Incidencias**: fichajes sin salida, ausencias pendientes de aprobar, días sin fichar
   y días con más de 1 h de exceso sobre el horario.
 * **Fichajes**: cada entrada y salida. Solo aparece si se marca *Detalle de fichajes*.
+  La columna *Teletrabajo* indica si ese día el empleado tenía teletrabajo aprobado.
 
 Cómo se calcula
 ===============
@@ -80,6 +83,17 @@ Para usarlo:
 Las fechas no llevan año, así que se aplica automáticamente todos los años. Cada horario
 puede tener su propio horario de verano, o ninguno. El cambio afecta a todos los cálculos
 de Odoo que usan ese horario, no solo al informe.
+
+Teletrabajo
+-----------
+
+Los días de teletrabajo se leen del calendario de teletrabajo del módulo
+``berpia_wfh``, que es una dependencia de este módulo y debe estar instalado.
+Ese calendario ya incluye los días fijos de cada empleado, los cambios de día
+y los días extra solicitados.
+
+El informe solo lee esos datos; no modifica nada del módulo de teletrabajo.
+Cada usuario ve el teletrabajo de los mismos empleados que en el resto del informe.
 
 Limitaciones conocidas
 ======================
