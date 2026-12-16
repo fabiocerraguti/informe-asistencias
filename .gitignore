@@ -32,3 +32,5 @@ docker-compose.override.yml
 # Backup files
 *~
 *.swp
+
+berpia_wfh/
