@@ -16,7 +16,7 @@ class AttendanceReportWizard(models.AbstractModel):
         end = tz.localize(datetime.combine(self.date_to + timedelta(days=1), time.min))
         domain = [
             ("check_in", ">=", start.astimezone(pytz.UTC).replace(tzinfo=None)),
-            ("check_in", "<=", end.astimezone(pytz.UTC).replace(tzinfo=None)),
+            ("check_in", "<", end.astimezone(pytz.UTC).replace(tzinfo=None)),
         ]
         domain.append(("employee_id", "in", self._get_report_employees().ids))
         return domain
