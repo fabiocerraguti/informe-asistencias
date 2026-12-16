@@ -155,7 +155,10 @@ class AttendanceReportWizard(models.AbstractModel):
                 "Ausencias",
                 "Vacaciones, bajas y otras ausencias, aprobadas y pendientes",
             ),
-            ("Teletrabajo", "Dónde ha trabajado cada empleado cada día"),
+            (
+                "Teletrabajo",
+                "Días de teletrabajo de cada empleado, aprobados y solicitados",
+            ),
             (
                 "Incidencias",
                 "Situaciones a revisar: fichajes sin salida, ausencias sin aprobar, "
@@ -516,11 +519,11 @@ class AttendanceReportWizard(models.AbstractModel):
 
     def _write_sheet_teletrabajo(self, workbook, formats, telework):
         sheet = workbook.add_worksheet("Teletrabajo")
-        headers = ["Empleado", "Departamento", "Fecha", "Día", "Ubicación", "Tipo"]
+        headers = ["Empleado", "Departamento", "Fecha", "Día", "Estado"]
         columns = [
             {"header": h, "header_format": formats["header_dark"]} for h in headers
         ]
-        columns[2]["formats"] = formats["date"]
+        columns[2]["format"] = formats["date"]
         day_names = [
             "Lunes",
             "Martes",
@@ -530,7 +533,6 @@ class AttendanceReportWizard(models.AbstractModel):
             "Sábado",
             "Domingo",
         ]
-        types = {"home": "Casa", "office": "Oficina", "other": "Otro"}
         rows = []
         for line in telework:
             rows.append(
@@ -539,15 +541,14 @@ class AttendanceReportWizard(models.AbstractModel):
                     line["department"],
                     line["date"],
                     day_names[line["date"].weekday()],
-                    line["location"],
-                    types.get(line["location_type"], ""),
+                    line["state"],
                 ]
             )
         sheet.write(0, 0, "Teletrabajo", formats["title"])
         sheet.write(
             1,
             0,
-            "Dónde ha trabajado cada empleado cada día del periodo",
+            "Días de teletrabajo del periodo: aprobados y solicitados",
             formats["subtitle"],
         )
         sheet.set_row(3, 30)
@@ -599,7 +600,7 @@ class AttendanceReportWizard(models.AbstractModel):
         sheet.set_column(0, 0, 22)
         sheet.freeze_panes(4, 0)
 
-    def _write_sheet_fichajes(self, workbook, formats, attendances):
+    def _write_sheet_fichajes(self, workbook, formats, attendances, telework_days):
         sheet = workbook.add_worksheet("Fichajes")
         headers = [
             "Empleado",
@@ -611,6 +612,7 @@ class AttendanceReportWizard(models.AbstractModel):
             "Salida",
             "Horas",
             "Horas extra",
+            "Teletrabajo",
         ]
         sheet.write(0, 0, "Detalle de fichajes", formats["title"])
         sheet.write(1, 0, "Cada entrada y salida, día a día", formats["subtitle"])
@@ -659,32 +661,35 @@ class AttendanceReportWizard(models.AbstractModel):
                 sheet.write(row, 6, "Sin salida", text)
             sheet.write_number(row, 7, attendance.worked_hours / 24, hours)
             sheet.write_number(row, 8, attendance.overtime_hours / 24, hours)
+            telework = (attendance.employee_id.id, check_in.date()) in telework_days
+            sheet.write(row, 9, "Sí" if telework else "No", text)
 
         last_row = 3 + len(attendances)
-        for criteria, color in (("<", "negative"), (">", "positive")):
+        if attendances:
+            for criteria, color in (("<", "negative"), (">", "positive")):
+                sheet.conditional_format(
+                    4,
+                    8,
+                    last_row,
+                    8,
+                    {
+                        "type": "cell",
+                        "criteria": criteria,
+                        "value": 0,
+                        "format": formats[color],
+                    },
+                )
             sheet.conditional_format(
                 4,
-                8,
+                0,
                 last_row,
-                8,
+                len(headers) - 1,
                 {
-                    "type": "cell",
-                    "criteria": criteria,
-                    "value": 0,
-                    "format": formats[color],
+                    "type": "formula",
+                    "criteria": '=$G5="Sin salida"',
+                    "format": formats["warning"],
                 },
             )
-        sheet.conditional_format(
-            4,
-            0,
-            last_row,
-            len(headers) - 1,
-            {
-                "type": "formula",
-                "criteria": '=$G5="Sin salida"',
-                "format": formats["warning"],
-            },
-        )
         sheet.hide_gridlines(2)
         sheet.autofilter(3, 0, last_row, len(headers) - 1)
         sheet.autofit()

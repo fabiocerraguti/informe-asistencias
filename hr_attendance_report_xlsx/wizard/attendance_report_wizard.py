@@ -195,7 +195,8 @@ class AttendanceReportWizard(models.TransientModel):
         self._write_sheet_teletrabajo(workbook, formats, telework)
         self._write_sheet_incidencias(workbook, formats, incidents)
         if self.include_attendances:
-            self._write_sheet_fichajes(workbook, formats, attendances)
+            telework_days = self._get_telework_days()
+            self._write_sheet_fichajes(workbook, formats, attendances, telework_days)
 
         workbook.close()
 

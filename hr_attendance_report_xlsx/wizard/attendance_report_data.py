@@ -205,8 +205,33 @@ class AttendanceReportWizard(models.AbstractModel):
             domain, order="employee_id, request_date_from"
         )
 
+    def _search_telework(self, states):
+        return self.env["berpia.wfh.calendar"].search(
+            [
+                ("employee_id", "in", self._get_report_employees().ids),
+                ("date", ">=", self.date_from),
+                ("date", "<=", self.date_to),
+                ("state", "in", states),
+            ],
+            order="employee_id, date",
+        )
+
     def _get_telework(self):
-        return []
+        states = {"requested": "Solicitado", "approved": "Aprobado"}
+        days = self._search_telework(list(states))
+        return [
+            {
+                "employee": day.employee_id.name,
+                "department": day.employee_id.department_id.name or "",
+                "date": day.date,
+                "state": states[day.state],
+            }
+            for day in days
+        ]
+
+    def _get_telework_days(self):
+        days = self._search_telework(["approved"])
+        return {(day.employee_id.id, day.date) for day in days}
 
     def _get_missing_days(self, attendances):
         yesterday = fields.Date.context_today(self) - timedelta(days=1)
