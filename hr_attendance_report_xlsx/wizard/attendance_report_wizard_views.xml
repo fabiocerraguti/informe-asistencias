@@ -3,7 +3,7 @@
         <field name="name">hr.attendance.report.wizard.form</field>
         <field name="model">hr.attendance.report.wizard</field>
         <field name="arch" type="xml">
-            <form string="Informe de Asistencias">
+            <form string="Attendance Report">
                 <group>
                     <field name="period" />
                     <field name="year" invisible="period not in ('month', 'year')" />
@@ -14,7 +14,7 @@
                     <field
                         name="employee_ids"
                         widget="many2many_tags"
-                        placeholder="Todos los empleados"
+                        placeholder="All employees"
                         domain="[('id', 'in', allowed_employee_ids)]"
                         options="{'no_create': True}"
                     />
@@ -23,19 +23,19 @@
 
                 <footer>
                     <button
-                        string="Exportar Excel"
+                        string="Export Excel"
                         name="action_export_excel"
                         type="object"
                         class="btn-primary"
                     />
-                    <button string="Cancelar" class="btn-secondary" special="cancel" />
+                    <button string="Cancel" class="btn-secondary" special="cancel" />
                 </footer>
             </form>
         </field>
     </record>
 
     <record id='hr_attendance_report_wizard_action' model='ir.actions.act_window'>
-        <field name='name'>Informe de Asistencias</field>
+        <field name='name'>Attendance Report</field>
         <field name='res_model'>hr.attendance.report.wizard</field>
         <field name='view_mode'>form</field>
         <field name='target'>new</field>
@@ -43,7 +43,7 @@
 
     <menuitem
         id="hr_attendance_report_wizard_menu"
-        name="Informe Excel de Asistencias"
+        name="Attendance Excel Report"
         parent="hr_attendance.menu_hr_attendance_root"
         action="hr_attendance_report_wizard_action"
         groups="base.group_user"
