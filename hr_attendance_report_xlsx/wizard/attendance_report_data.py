@@ -10,24 +10,29 @@ class AttendanceReportWizard(models.AbstractModel):
     _name = "hr.attendance.report.data"
     _description = "Attendance Report Calculations"
 
-    def _get_attendance_domain(self):
+    def _get_period_bounds(self):
         tz = pytz.timezone(self.env.user.tz or "UTC")
         start = tz.localize(datetime.combine(self.date_from, time.min))
         end = tz.localize(datetime.combine(self.date_to + timedelta(days=1), time.min))
-        domain = [
-            ("check_in", ">=", start.astimezone(pytz.UTC).replace(tzinfo=None)),
-            ("check_in", "<", end.astimezone(pytz.UTC).replace(tzinfo=None)),
+        return (
+            start.astimezone(pytz.UTC).replace(tzinfo=None),
+            end.astimezone(pytz.UTC).replace(tzinfo=None),
+        )
+
+    def _get_attendance_domain(self):
+        start, end = self._get_period_bounds()
+        return [
+            ("check_in", ">=", start),
+            ("check_in", "<", end),
+            ("employee_id", "in", self._get_report_employees().ids),
         ]
-        domain.append(("employee_id", "in", self._get_report_employees().ids))
-        return domain
 
     def _get_allowed_employees(self):
         user = self.env.user
-        employees = self.env["hr.employee"]
         domain = [("resource_calendar_id", "!=", False)]
         if user.has_group("hr_attendance.group_hr_attendance_manager"):
-            return employees.search(domain, order="name")
-        if user.has_group("hr_attendance.group_hr_attendance_officer"):
+            pass
+        elif user.has_group("hr_attendance.group_hr_attendance_officer"):
             domain += [
                 "|",
                 ("user_id", "=", user.id),
@@ -35,7 +40,22 @@ class AttendanceReportWizard(models.AbstractModel):
             ]
         else:
             domain += [("user_id", "=", user.id)]
-        return employees.search(domain, order="name")
+        employees = (
+            self.env["hr.employee"].with_context(active_test=False).search(domain)
+        )
+        allowed = employees.filtered("active")
+        archived = employees - allowed
+        if archived and self.date_from and self.date_to:
+            start, end = self._get_period_bounds()
+            attendances = self.env["hr.attendance"].search(
+                [
+                    ("employee_id", "in", archived.ids),
+                    ("check_in", ">=", start),
+                    ("check_in", "<", end),
+                ]
+            )
+            allowed |= attendances.employee_id
+        return allowed.sorted("name")
 
     def _get_report_employees(self):
         allowed = self._get_allowed_employees()

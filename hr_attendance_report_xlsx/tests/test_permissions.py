@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 
 from odoo.tests import TransactionCase, new_test_user
 
@@ -129,3 +129,21 @@ class TestPermissions(TransactionCase):
             )
         )
         self.assertEqual(wizard.allowed_employee_ids, self.officer | self.team_member)
+
+    def test_archived_employee_with_attendances(self):
+        """Un empleado archivado sale solo si fichó en el periodo."""
+        Employee = self.env["hr.employee"]
+        worked = Employee.create({"name": "Se fue y fichó"})
+        not_worked = Employee.create({"name": "Se fue sin fichar"})
+        self.env["hr.attendance"].create(
+            {
+                "employee_id": worked.id,
+                "check_in": datetime(2025, 10, 7, 8, 0),
+                "check_out": datetime(2025, 10, 7, 16, 0),
+            }
+        )
+        (worked | not_worked).write({"active": False})
+
+        employees = self._employees_seen_by(self.admin_user)
+        self.assertIn(worked, employees)
+        self.assertNotIn(not_worked, employees)
