@@ -147,3 +147,20 @@ class TestPermissions(TransactionCase):
         employees = self._employees_seen_by(self.admin_user)
         self.assertIn(worked, employees)
         self.assertNotIn(not_worked, employees)
+
+    def test_report_tz_without_user_tz(self):
+        """Sin zona horaria en el usuario, se usa la del horario de la empresa."""
+        self.employee_user.tz = False
+        wizard = (
+            self.env["hr.attendance.report.wizard"]
+            .with_user(self.employee_user)
+            .create(
+                {
+                    "period": "custom",
+                    "date_from": date(2025, 10, 6),
+                    "date_to": date(2025, 10, 12),
+                }
+            )
+        )
+        expected = self.env.company.resource_calendar_id.tz or "UTC"
+        self.assertEqual(wizard._get_report_tz(), expected)

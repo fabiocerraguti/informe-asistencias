@@ -172,6 +172,8 @@ class AttendanceReportWizard(models.TransientModel):
 
     def action_export_excel(self):
         self.ensure_one()
+        if not self.env.context.get("tz"):
+            return self.with_context(tz=self._get_report_tz()).action_export_excel()
         attendances = self.env["hr.attendance"].search(
             self._get_attendance_domain(), order="employee_id, check_in"
         )
