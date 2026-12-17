@@ -18,6 +18,22 @@ class AttendanceReportWizard(models.AbstractModel):
             or "UTC"
         )
 
+    def _get_hours_per_day(self, calendar):
+        normal = calendar.hours_per_day
+        summer = calendar.summer_calendar_id
+        if not summer:
+            return normal
+        total_days = (self.date_to - self.date_from).days + 1
+        in_summer = [
+            calendar._is_summer_day(self.date_from + timedelta(days=offset))
+            for offset in range(total_days)
+        ]
+        if all(in_summer):
+            return summer.hours_per_day
+        if any(in_summer):
+            return f"{normal:g} / {summer.hours_per_day:g} en verano"
+        return normal
+
     def _get_period_bounds(self):
         tz = pytz.timezone(self._get_report_tz())
         start = tz.localize(datetime.combine(self.date_from, time.min))
@@ -180,7 +196,9 @@ class AttendanceReportWizard(models.AbstractModel):
                 summary[employee] = {
                     "employee": week["employee"],
                     "department": week["department"],
-                    "hours_per_day": employee.resource_calendar_id.hours_per_day,
+                    "hours_per_day": self._get_hours_per_day(
+                        employee.resource_calendar_id
+                    ),
                     "theoretical_days": 0,
                     "days": 0,
                     "worked_hours": 0.0,

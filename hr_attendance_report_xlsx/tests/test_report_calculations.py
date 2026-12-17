@@ -297,3 +297,36 @@ class TestReportCalculations(TransactionCase):
             sum(intensive.attendance_ids.mapped("duration_hours")), 35
         )
         self.assertEqual(intensive.full_time_required_hours, 35)
+
+    def test_hours_per_day_in_summer(self):
+        """La jornada del Resumen tiene en cuenta el horario de verano."""
+        intensive = self.env.ref(
+            "hr_attendance_report_xlsx.resource_calendar_intensive"
+        )
+        calendar = self.env["resource.calendar"].create(
+            {
+                "name": "Jornada de prueba",
+                "summer_calendar_id": intensive.id,
+                "summer_start_day": 1,
+                "summer_start_month": "7",
+                "summer_end_day": 31,
+                "summer_end_month": "8",
+            }
+        )
+        normal = calendar.hours_per_day
+        summer = intensive.hours_per_day
+        cases = [
+            (date(2025, 10, 6), date(2025, 10, 12), normal),
+            (date(2025, 7, 7), date(2025, 7, 13), summer),
+            (
+                date(2025, 6, 23),
+                date(2025, 7, 6),
+                f"{normal:g} / {summer:g} en verano",
+            ),
+        ]
+        for date_from, date_to, expected in cases:
+            with self.subTest(date_from=date_from):
+                wizard = self.env["hr.attendance.report.wizard"].create(
+                    {"period": "custom", "date_from": date_from, "date_to": date_to}
+                )
+                self.assertEqual(wizard._get_hours_per_day(calendar), expected)
