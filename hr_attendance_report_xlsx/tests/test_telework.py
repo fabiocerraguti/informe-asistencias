@@ -1,4 +1,5 @@
 from datetime import date
+from unittest import SkipTest
 
 from odoo.tests import TransactionCase, new_test_user
 
@@ -7,6 +8,8 @@ class TestTelework(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        if "berpia.wfh.calendar" not in cls.env:
+            raise SkipTest("El módulo berpia_wfh no está instalado")
         cls.admin_user = new_test_user(
             cls.env,
             login="admin_asistencias",

@@ -88,12 +88,28 @@ Teletrabajo
 -----------
 
 Los días de teletrabajo se leen del calendario de teletrabajo del módulo
-``berpia_wfh``, que es una dependencia de este módulo y debe estar instalado.
-Ese calendario ya incluye los días fijos de cada empleado, los cambios de día
-y los días extra solicitados.
+``berpia_wfh``. Ese calendario ya incluye los días fijos de cada empleado,
+los cambios de día y los días extra solicitados.
 
-El informe solo lee esos datos; no modifica nada del módulo de teletrabajo.
-Cada usuario ve el teletrabajo de los mismos empleados que en el resto del informe.
+El módulo ``berpia_wfh`` es opcional. Si está instalado, el Excel incluye la
+hoja *Teletrabajo* y la columna *Teletrabajo* en *Fichajes*. Si no lo está,
+el informe funciona igual, sin esa hoja ni esa columna.
+
+El informe solo lee esos datos y respeta las reglas de acceso de ``berpia_wfh``.
+Por eso, además de los permisos del propio informe, cada usuario necesita lo
+siguiente para ver el teletrabajo:
+
+* **Empleado**: ve su propio teletrabajo. No necesita nada más.
+* **Responsable**: ve el teletrabajo de los empleados en cuya ficha figura
+  como **Gerente** (*Empleados → ficha del empleado → Gerente*). El campo
+  *Mentor* no cuenta, y tampoco ser aprobador de *Asistencia*. Si el Gerente y
+  el aprobador de *Asistencia* no son la misma persona, el responsable verá los
+  fichajes del empleado pero no su teletrabajo, y en *Fichajes* la columna
+  *Teletrabajo* saldrá como *No*.
+* **Administrador**: para ver el teletrabajo de todos necesita el grupo
+  **Administrador** de *Teletrabajo*, en *Ajustes → Usuarios → usuario →
+  Permisos de acceso → Teletrabajo*. No basta con poner el rol *admin* en la
+  pestaña *Teletrabajo-Wavext* del usuario: ese campo no da el grupo.
 
 Limitaciones conocidas
 ======================

@@ -206,6 +206,9 @@ class AttendanceReportWizard(models.AbstractModel):
             domain, order="employee_id, request_date_from"
         )
 
+    def _telework_installed(self):
+        return "berpia.wfh.calendar" in self.env
+
     def _search_telework(self, states):
         return self.env["berpia.wfh.calendar"].search(
             [
@@ -218,6 +221,8 @@ class AttendanceReportWizard(models.AbstractModel):
         )
 
     def _get_telework(self):
+        if not self._telework_installed():
+            return []
         states = {"requested": "Solicitado", "approved": "Aprobado"}
         days = self._search_telework(list(states))
         return [
@@ -231,6 +236,8 @@ class AttendanceReportWizard(models.AbstractModel):
         ]
 
     def _get_telework_days(self):
+        if not self._telework_installed():
+            return set()
         days = self._search_telework(["approved"])
         return {(day.employee_id.id, day.date) for day in days}
 

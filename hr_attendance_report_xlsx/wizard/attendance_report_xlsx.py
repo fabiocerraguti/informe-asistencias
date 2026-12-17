@@ -156,10 +156,6 @@ class AttendanceReportWizard(models.AbstractModel):
                 "Vacaciones, bajas y otras ausencias, aprobadas y pendientes",
             ),
             (
-                "Teletrabajo",
-                "Días de teletrabajo de cada empleado, aprobados y solicitados",
-            ),
-            (
                 "Incidencias",
                 "Situaciones a revisar: fichajes sin salida, ausencias sin aprobar, "
                 "días sin fichar y días con más de 1 h de exceso",
@@ -168,6 +164,15 @@ class AttendanceReportWizard(models.AbstractModel):
 
         if self._show_monthly():
             sheets.insert(2, ("Mensual", "Horas de cada empleado mes a mes"))
+
+        if self._telework_installed():
+            sheets.insert(
+                len(sheets) - 1,
+                (
+                    "Teletrabajo",
+                    "Días de teletrabajo de cada empleado, aprobados y solicitados",
+                ),
+            )
 
         if self.include_attendances:
             sheets.append(("Fichajes", "Cada entrada y salida registrada en Odoo"))
@@ -611,8 +616,9 @@ class AttendanceReportWizard(models.AbstractModel):
             "Salida",
             "Horas",
             "Horas extra",
-            "Teletrabajo",
         ]
+        if telework_days is not None:
+            headers.append("Teletrabajo")
         sheet.write(0, 0, "Detalle de fichajes", formats["title"])
         sheet.write(1, 0, "Cada entrada y salida, día a día", formats["subtitle"])
         sheet.set_row(3, 30)
@@ -660,8 +666,9 @@ class AttendanceReportWizard(models.AbstractModel):
                 sheet.write(row, 6, "Sin salida", text)
             sheet.write_number(row, 7, attendance.worked_hours / 24, hours)
             sheet.write_number(row, 8, attendance.overtime_hours / 24, hours)
-            telework = (attendance.employee_id.id, check_in.date()) in telework_days
-            sheet.write(row, 9, "Sí" if telework else "No", text)
+            if telework_days is not None:
+                telework = (attendance.employee_id.id, check_in.date()) in telework_days
+                sheet.write(row, 9, "Sí" if telework else "No", text)
 
         last_row = 3 + len(attendances)
         if attendances:

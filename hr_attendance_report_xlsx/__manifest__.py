@@ -6,7 +6,7 @@
     "author": "Wavext-Fabio",
     "website": "https://www.wavext.io",
     "license": "OPL-1",
-    "depends": ["hr_attendance", "hr_holidays", "berpia_wfh"],
+    "depends": ["hr_attendance", "hr_holidays"],
     "data": [
         "data/resource_calendar_data.xml",
         "security/ir.model.access.csv",
