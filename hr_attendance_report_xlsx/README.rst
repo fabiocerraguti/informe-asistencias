@@ -111,6 +111,24 @@ siguiente para ver el teletrabajo:
   Permisos de acceso → Teletrabajo*. No basta con poner el rol *admin* en la
   pestaña *Teletrabajo-Wavext* del usuario: ese campo no da el grupo.
 
+Casos especiales
+================
+
+* **Fichaje de hoy sin salida**: no cuenta como *Fichaje sin salida*, porque el
+  empleado puede seguir trabajando. Si sigue sin salida al día siguiente, sí sale.
+* **Empleados archivados**: salen si tienen fichajes dentro del periodo. Su
+  teórico y sus días sin fichar se cuentan hasta su *fecha de baja*.
+* **Ausencias que empiezan antes o acaban después del periodo**: en la hoja
+  Ausencias, *Días (total)* y *Horas (total)* son los de la ausencia completa. El
+  Resumen solo cuenta la parte que cae dentro del periodo.
+* **Zona horaria**: las horas se calculan con la zona horaria del usuario; si no
+  tiene, con la del horario de la empresa.
+* **Semanas en el cambio de año**: las columnas *Año* y *Semana* siguen la
+  numeración ISO. Por ejemplo, en el informe de 2025 la última fila sale como
+  *Año 2026, Semana 1*, porque esa semana (29/12 a 4/1) tiene más días en 2026.
+  Los datos de esa fila solo cuentan del 29/12 al 31/12, como indican *Desde*
+  y *Hasta*.
+
 Limitaciones conocidas
 ======================
 
@@ -118,6 +136,11 @@ Limitaciones conocidas
   anteriores también se calculan con el horario nuevo.
 * La columna *Horas extra* de la hoja Fichajes es el dato que guarda Odoo al fichar,
   calculado con el horario de ese momento.
+* Los empleados sin horario asignado no salen en el informe.
+* Si un empleado se archiva sin *fecha de baja*, su teórico se cuenta para el
+  periodo entero.
+* El responsable solo ve las ausencias de los empleados de los que es aprobador
+  de *Ausencias*, por las reglas de acceso de Odoo.
 
 Pruebas
 =======
@@ -126,6 +149,15 @@ Los tests están en ``tests/`` y comprueban:
 
 * **Periodos y fechas**: meses, año, cuándo sale la hoja Mensual y validación de fechas.
 * **Cálculos**: teórico, real, ausencias, festivos, fecha de alta, horario de 20 h,
-  jornada de verano, semanas que empiezan a mitad, suma del Resumen y meses.
-* **Incidencias**: los cuatro tipos y los casos en que no deben salir.
-* **Permisos**: qué empleados y qué ausencias ve cada tipo de usuario.
+  jornada de verano (también la columna *Jornada*), semanas que empiezan a mitad,
+  suma del Resumen y meses.
+* **Exportación**: un periodo de varios meses genera el Excel completo con todas las
+  hojas.
+* **Incidencias**: los cuatro tipos, los casos en que no deben salir, el fichaje
+  en curso de hoy y los días posteriores a la fecha de baja.
+* **Permisos**: qué empleados y qué ausencias ve cada tipo de usuario, que un
+  empleado no permitido pasado a mano se descarta, los empleados archivados y la
+  zona horaria por defecto.
+* **Teletrabajo**: qué estados salen en la hoja, la columna de Fichajes y que cada
+  empleado ve solo lo suyo. Estos tests se saltan si ``berpia_wfh`` no está
+  instalado.
