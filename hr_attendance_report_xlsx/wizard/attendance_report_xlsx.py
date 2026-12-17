@@ -468,8 +468,8 @@ class AttendanceReportWizard(models.AbstractModel):
             "Estado",
             "Desde",
             "Hasta",
-            "Días",
-            "Horas",
+            "Días (total)",
+            "Horas (total)",
             "¿Descuenta del teórico?",
         ]
         columns = [
