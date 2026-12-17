@@ -201,7 +201,7 @@ class AttendanceReportWizard(models.TransientModel):
         workbook.close()
 
         self.excel_file = base64.b64encode(output.getvalue())
-        self.excel_filename = "Attendance_report.xlsx"
+        self.excel_filename = self.env._("Attendance_report") + ".xlsx"
         url = (
             f"/web/content/{self._name}/{self.id}/excel_file/"
             f"{self.excel_filename}?download=true"
