@@ -10,8 +10,16 @@ class AttendanceReportWizard(models.AbstractModel):
     _name = "hr.attendance.report.data"
     _description = "Attendance Report Calculations"
 
+    def _get_report_tz(self):
+        return (
+            self.env.context.get("tz")
+            or self.env.user.tz
+            or self.env.company.resource_calendar_id.tz
+            or "UTC"
+        )
+
     def _get_period_bounds(self):
-        tz = pytz.timezone(self.env.user.tz or "UTC")
+        tz = pytz.timezone(self._get_report_tz())
         start = tz.localize(datetime.combine(self.date_from, time.min))
         end = tz.localize(datetime.combine(self.date_to + timedelta(days=1), time.min))
         return (
@@ -109,6 +117,8 @@ class AttendanceReportWizard(models.AbstractModel):
             while start <= self.date_to:
                 row = self._new_row(employee, start, group)
                 row["date_from"] = max(row["date_from"], start_dates[employee])
+                if employee.departure_date:
+                    row["date_to"] = min(row["date_to"], employee.departure_date)
                 if row["date_from"] <= row["date_to"]:
                     weeks[(employee, start)] = row
                 start = date_utils.end_of(start, group) + timedelta(days=1)
@@ -128,7 +138,7 @@ class AttendanceReportWizard(models.AbstractModel):
             if not attendance.check_out and check_in.date() < today:
                 data["missing_checkout"] += 1
 
-        tz = pytz.timezone(self.env.user.tz or "UTC")
+        tz = pytz.timezone(self._get_report_tz())
 
         by_week = {}
 
@@ -266,7 +276,7 @@ class AttendanceReportWizard(models.AbstractModel):
         last_day = min(self.date_to, yesterday)
         if last_day < self.date_from:
             return []
-        tz = pytz.timezone(self.env.user.tz or "UTC")
+        tz = pytz.timezone(self._get_report_tz())
         start = tz.localize(datetime.combine(self.date_from, time.min))
         end = tz.localize(datetime.combine(last_day + timedelta(days=1), time.min))
         employees = self._get_report_employees()
@@ -278,10 +288,12 @@ class AttendanceReportWizard(models.AbstractModel):
             worked_days.add((attendance.employee_id.id, check_in.date()))
         missing = []
         for employee in employees:
+            departure = employee.departure_date
             for day, hours in work_days.get(employee.id, []):
                 if (
                     hours
                     and day >= start_dates[employee]
+                    and (not departure or day <= departure)
                     and (employee.id, day) not in worked_days
                 ):
                     missing.append((employee, day, hours))
@@ -344,7 +356,7 @@ class AttendanceReportWizard(models.AbstractModel):
 
     def _get_overtime_days(self, attendances, margin=1):
         employees = self._get_report_employees()
-        tz = pytz.timezone(self.env.user.tz or "UTC")
+        tz = pytz.timezone(self._get_report_tz())
         start = tz.localize(datetime.combine(self.date_from, time.min))
         end = tz.localize(datetime.combine(self.date_to + timedelta(days=1), time.min))
         theoretical = {}

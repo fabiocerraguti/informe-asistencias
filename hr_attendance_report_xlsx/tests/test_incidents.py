@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 
 from odoo import fields
 from odoo.tests import TransactionCase
@@ -193,3 +193,22 @@ class TestIncidents(TransactionCase):
         incidents = wizard._get_incidents(attendance)
         overtime = [i for i in incidents if i["type"] == "Exceso de horas"]
         self.assertEqual(len(overtime), 0)
+
+    def test_no_missing_days_after_departure(self):
+        """Después de la fecha de baja no salen días sin fichar."""
+        self.env["hr.attendance"].create(
+            {
+                "employee_id": self.employee.id,
+                "check_in": datetime(2025, 10, 6, 8, 0),
+                "check_out": datetime(2025, 10, 6, 16, 0),
+            }
+        )
+        self.employee.departure_date = date(2025, 10, 8)
+        wizard = self._create_wizard(date(2025, 10, 6), date(2025, 10, 10))
+        attendances = self.env["hr.attendance"].search(wizard._get_attendance_domain())
+        days = {
+            incident["date"]
+            for incident in wizard._get_incidents(attendances)
+            if incident["type"] == "Día sin fichar"
+        }
+        self.assertEqual(days, {date(2025, 10, 7), date(2025, 10, 8)})
