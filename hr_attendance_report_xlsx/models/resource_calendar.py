@@ -6,18 +6,18 @@ from odoo.exceptions import ValidationError
 from odoo.addons.resource.models.utils import Intervals
 
 MONTHS = [
-    ("1", "Enero"),
-    ("2", "Febrero"),
-    ("3", "Marzo"),
-    ("4", "Abril"),
-    ("5", "Mayo"),
-    ("6", "Junio"),
-    ("7", "Julio"),
-    ("8", "Agosto"),
-    ("9", "Septiembre"),
-    ("10", "Octubre"),
-    ("11", "Noviembre"),
-    ("12", "Diciembre"),
+    ("1", "January"),
+    ("2", "February"),
+    ("3", "March"),
+    ("4", "Abpil"),
+    ("5", "May"),
+    ("6", "June"),
+    ("7", "July"),
+    ("8", "August"),
+    ("9", "September"),
+    ("10", "October"),
+    ("11", "November"),
+    ("12", "December"),
 ]
 
 
@@ -26,31 +26,31 @@ class ResourceCalendar(models.Model):
 
     summer_calendar_id = fields.Many2one(
         "resource.calendar",
-        string="Horario de verano",
-        help="Horario que se usa automáticamente entre las fechas de inicio y fin, "
-        "todos los años. Déjalo vacío si este horario no tiene jornada de verano.",
+        string="Summer schedule",
+        help="Schedule used automatically between the start and end dates, "
+        "every year. Leave it empty if this schedule has no summer hours.",
     )
     summer_start_day = fields.Integer(
-        string="Día de inicio",
+        string="Start Day",
         default=1,
-        help="Día en que empieza la jornada de verano",
+        help="Day when the summer schedule starts",
     )
     summer_start_month = fields.Selection(
         MONTHS,
-        string="Mes de inicio",
+        string="Start Month",
         default="7",
-        help="Mes en que empieza la jornada de verano",
+        help="Month when the summer schedule starts",
     )
     summer_end_day = fields.Integer(
-        string="Día de fin",
+        string="End day",
         default=31,
-        help="Último día de la jornada de verano, incluido",
+        help="Last day of the summer schedule, included",
     )
     summer_end_month = fields.Selection(
         MONTHS,
-        string="Mes de fin",
+        string="End month",
         default="8",
-        help="Mes en que termina la jornada de verano",
+        help="Month when the summer schedule ends",
     )
 
     @api.constrains(
@@ -70,7 +70,7 @@ class ResourceCalendar(models.Model):
                     date(2024, int(month), day)
                 except ValueError as error:
                     raise ValidationError(
-                        self.env._("Las fechas del horario de verano no son válidas.")
+                        self.env._("The summer schedule dates are not valid.")
                     ) from error
 
     def _is_summer_day(self, day):
