@@ -321,7 +321,7 @@ class TestReportCalculations(TransactionCase):
             (
                 date(2025, 6, 23),
                 date(2025, 7, 6),
-                f"{normal:g} / {summer:g} en verano",
+                f"{normal:g} / {summer:g} in summer",
             ),
         ]
         for date_from, date_to, expected in cases:

@@ -68,7 +68,7 @@ class TestTelework(TransactionCase):
         rows = {(row["date"], row["state"]) for row in telework}
         self.assertEqual(
             rows,
-            {(date(2025, 10, 6), "Aprobado"), (date(2025, 10, 7), "Solicitado")},
+            {(date(2025, 10, 6), "Approved"), (date(2025, 10, 7), "Requested")},
         )
 
     def test_fichajes_column_only_approved(self):

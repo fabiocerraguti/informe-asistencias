@@ -51,9 +51,9 @@ class TestIncidents(TransactionCase):
         wizard = self._create_wizard(date(2025, 10, 6), date(2025, 10, 6))
         incidents = wizard._get_incidents(attendance)
         self.assertEqual(len(incidents), 1)
-        self.assertEqual(incidents[0]["type"], "Fichaje sin salida")
+        self.assertEqual(incidents[0]["type"], "Missing check-out")
         self.assertEqual(incidents[0]["date"], date(2025, 10, 6))
-        self.assertEqual(incidents[0]["detail"], "Entrada a las 09:00 sin salida")
+        self.assertEqual(incidents[0]["detail"], "Check-in at 09:00 with no check-out")
 
     def test_open_attendance_today_is_not_incident(self):
         """Quien ha fichado hoy y sigue trabajando no sale como sin salida."""
@@ -64,7 +64,7 @@ class TestIncidents(TransactionCase):
         wizard = self._create_wizard(today, today)
         attendances = self.env["hr.attendance"].search(wizard._get_attendance_domain())
         types = {incident["type"] for incident in wizard._get_incidents(attendances)}
-        self.assertNotIn("Fichaje sin salida", types)
+        self.assertNotIn("Missing check-out", types)
 
     def test_pending_leave(self):
         """Una ausencia sin aprobar aparece como incidencia."""
@@ -79,7 +79,7 @@ class TestIncidents(TransactionCase):
         )
         wizard = self._create_wizard(date(2025, 10, 6), date(2025, 10, 12))
         incidents = wizard._get_incidents(self.env["hr.attendance"])
-        pending = [i for i in incidents if i["type"] == "Ausencia pendiente"]
+        pending = [i for i in incidents if i["type"] == "Pending leave"]
         self.assertEqual(len(pending), 1)
         self.assertEqual(pending[0]["date"], date(2025, 10, 8))
 
@@ -94,10 +94,12 @@ class TestIncidents(TransactionCase):
         )
         wizard = self._create_wizard(date(2025, 10, 6), date(2025, 10, 7))
         incidents = wizard._get_incidents(attendance)
-        missing = [i for i in incidents if i["type"] == "Día sin fichar"]
+        missing = [i for i in incidents if i["type"] == "Day without check-in"]
         self.assertEqual(len(missing), 1)
         self.assertEqual(missing[0]["date"], date(2025, 10, 7))
-        self.assertEqual(missing[0]["detail"], "Debía trabajar 8 h y no hay fichajes")
+        self.assertEqual(
+            missing[0]["detail"], "Should have worked 8 h and there are no check-ins"
+        )
 
     def test_missing_day_ignores_approved_leave(self):
         """Un día con ausencia aprobada no es día sin fichar."""
@@ -118,7 +120,7 @@ class TestIncidents(TransactionCase):
         )
         wizard = self._create_wizard(date(2025, 10, 6), date(2025, 10, 7))
         incidents = wizard._get_incidents(attendance)
-        missing = [i for i in incidents if i["type"] == "Día sin fichar"]
+        missing = [i for i in incidents if i["type"] == "Day without check-in"]
         self.assertEqual(len(missing), 0)
 
     def test_missing_day_ignores_public_holiday(self):
@@ -140,7 +142,7 @@ class TestIncidents(TransactionCase):
         )
         wizard = self._create_wizard(date(2025, 10, 6), date(2025, 10, 7))
         incidents = wizard._get_incidents(attendance)
-        missing = [i for i in incidents if i["type"] == "Día sin fichar"]
+        missing = [i for i in incidents if i["type"] == "Day without check-in"]
         self.assertEqual(len(missing), 0)
 
     def test_missing_day_before_start_date(self):
@@ -154,7 +156,7 @@ class TestIncidents(TransactionCase):
         )
         wizard = self._create_wizard(date(2025, 10, 6), date(2025, 10, 8))
         incidents = wizard._get_incidents(attendance)
-        missing = [i for i in incidents if i["type"] == "Día sin fichar"]
+        missing = [i for i in incidents if i["type"] == "Day without check-in"]
         self.assertEqual(len(missing), 0)
 
     def test_overtime(self):
@@ -175,10 +177,10 @@ class TestIncidents(TransactionCase):
         )
         wizard = self._create_wizard(date(2025, 10, 6), date(2025, 10, 7))
         incidents = wizard._get_incidents(attendances)
-        overtime = [i for i in incidents if i["type"] == "Exceso de horas"]
+        overtime = [i for i in incidents if i["type"] == "Overtime"]
         self.assertEqual(len(overtime), 1)
         self.assertEqual(overtime[0]["date"], date(2025, 10, 6))
-        self.assertEqual(overtime[0]["detail"], "1:30 h más de lo previsto")
+        self.assertEqual(overtime[0]["detail"], "1:30 h more than planned")
 
     def test_overtime_exactly_one_hour(self):
         """Exactamente 1 h de exceso no es incidencia (tiene que ser más de 1 h)."""
@@ -191,7 +193,7 @@ class TestIncidents(TransactionCase):
         )
         wizard = self._create_wizard(date(2025, 10, 6), date(2025, 10, 6))
         incidents = wizard._get_incidents(attendance)
-        overtime = [i for i in incidents if i["type"] == "Exceso de horas"]
+        overtime = [i for i in incidents if i["type"] == "Overtime"]
         self.assertEqual(len(overtime), 0)
 
     def test_no_missing_days_after_departure(self):
@@ -209,6 +211,6 @@ class TestIncidents(TransactionCase):
         days = {
             incident["date"]
             for incident in wizard._get_incidents(attendances)
-            if incident["type"] == "Día sin fichar"
+            if incident["type"] == "Day without check-in"
         }
         self.assertEqual(days, {date(2025, 10, 7), date(2025, 10, 8)})
