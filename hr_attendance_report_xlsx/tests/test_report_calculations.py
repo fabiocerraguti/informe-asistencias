@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 
 from odoo.tests import TransactionCase
 
@@ -330,3 +330,28 @@ class TestReportCalculations(TransactionCase):
                     {"period": "custom", "date_from": date_from, "date_to": date_to}
                 )
                 self.assertEqual(wizard._get_hours_per_day(calendar), expected)
+
+    def test_export_several_months(self):
+        """Un periodo de varios meses genera el Excel con la hoja Mensual."""
+        employee = self.env["hr.employee"].create({"name": "Varios meses"})
+        for day in (6, 7):
+            for month in (10, 11):
+                self.env["hr.attendance"].create(
+                    {
+                        "employee_id": employee.id,
+                        "check_in": datetime(2025, month, day, 8, 0),
+                        "check_out": datetime(2025, month, day, 16, 0),
+                    }
+                )
+        wizard = self.env["hr.attendance.report.wizard"].create(
+            {
+                "period": "custom",
+                "date_from": date(2025, 10, 1),
+                "date_to": date(2025, 11, 30),
+                "include_attendances": True,
+                "employee_ids": [(6, 0, [employee.id])],
+            }
+        )
+        self.assertTrue(wizard._show_monthly())
+        action = wizard.action_export_excel()
+        self.assertEqual(action["type"], "ir.actions.act_url")

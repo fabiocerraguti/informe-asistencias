@@ -164,3 +164,19 @@ class TestPermissions(TransactionCase):
         )
         expected = self.env.company.resource_calendar_id.tz or "UTC"
         self.assertEqual(wizard._get_report_tz(), expected)
+
+    def test_hidden_employee_is_ignored(self):
+        """Un empleado no permitido pasado a mano no sale en el informe."""
+        wizard = (
+            self.env["hr.attendance.report.wizard"]
+            .with_user(self.employee_user)
+            .create(
+                {
+                    "period": "custom",
+                    "date_from": date(2025, 10, 6),
+                    "date_to": date(2025, 10, 12),
+                    "employee_ids": [(6, 0, [self.employee.id, self.other.id])],
+                }
+            )
+        )
+        self.assertEqual(wizard._get_report_employees(), self.employee)
