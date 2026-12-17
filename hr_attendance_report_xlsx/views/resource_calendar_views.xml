@@ -5,26 +5,26 @@
         <field name="inherit_id" ref="resource.resource_calendar_form" />
         <field name="arch" type="xml">
             <xpath expr="//field[@name='tz']" position="after">
-                <separator string="Jornada de verano" colspan="2" />
+                <separator string="Summer hours" colspan="2" />
                 <field name="summer_calendar_id" domain="[('id', '!=', id)]" />
                 <label
                     for="summer_start_day"
-                    string="Desde"
+                    string="From"
                     invisible="not summer_calendar_id"
                 />
                 <div class="o_row" invisible="not summer_calendar_id">
                     <field name="summer_start_day" class="oe_inline" />
-                    <span>de</span>
+                    <span>of</span>
                     <field name="summer_start_month" class="oe_inline" />
                 </div>
                 <label
                     for="summer_end_day"
-                    string="Hasta"
+                    string="To"
                     invisible="not summer_calendar_id"
                 />
                 <div class="o_row" invisible="not summer_calendar_id">
                     <field name="summer_end_day" class="oe_inline" />
-                    <span>de</span>
+                    <span>of</span>
                     <field name="summer_end_month" class="oe_inline" />
                 </div>
             </xpath>
