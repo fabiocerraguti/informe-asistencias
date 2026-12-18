@@ -184,19 +184,19 @@ class AttendanceReportWizard(models.TransientModel):
         incidents = self._get_incidents(attendances)
 
         self._write_sheet_info(workbook, formats)
-        self._write_sheet_resumen(workbook, formats, summary_data)
-        self._write_sheet_semanal(workbook, formats, weekly_data)
+        self._write_sheet_summary(workbook, formats, summary_data)
+        self._write_sheet_weekly(workbook, formats, weekly_data)
         if self._show_monthly():
             monthly_data = self._get_period_data(attendances, "month")
-            self._write_sheet_mensual(workbook, formats, monthly_data)
-        self._write_sheet_ausencias(workbook, formats, leaves)
+            self._write_sheet_monthly(workbook, formats, monthly_data)
+        self._write_sheet_leaves(workbook, formats, leaves)
         if telework_installed:
             telework = self._get_telework()
-            self._write_sheet_teletrabajo(workbook, formats, telework)
-        self._write_sheet_incidencias(workbook, formats, incidents)
+            self._write_sheet_telework(workbook, formats, telework)
+        self._write_sheet_incidents(workbook, formats, incidents)
         if self.include_attendances:
             telework_days = self._get_telework_days() if telework_installed else None
-            self._write_sheet_fichajes(workbook, formats, attendances, telework_days)
+            self._write_sheet_attendances(workbook, formats, attendances, telework_days)
 
         workbook.close()
 

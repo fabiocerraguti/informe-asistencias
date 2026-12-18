@@ -256,7 +256,7 @@ class AttendanceReportWizard(models.AbstractModel):
 
         sheet.hide_gridlines(2)
 
-    def _write_sheet_resumen(self, workbook, formats, summary_data):
+    def _write_sheet_summary(self, workbook, formats, summary_data):
         _ = self.env._
         sheet = workbook.add_worksheet(_("Resumen"))
         headers = [
@@ -336,7 +336,7 @@ class AttendanceReportWizard(models.AbstractModel):
         sheet.write_number(row, 8, data["validation_hours"] / 24, hours_format)
         sheet.write_number(row, 9, data["missing_checkout"], text_format)
 
-    def _write_sheet_semanal(self, workbook, formats, weekly_data):
+    def _write_sheet_weekly(self, workbook, formats, weekly_data):
         _ = self.env._
         sheet = workbook.add_worksheet("Semanal")
         headers = [
@@ -403,7 +403,7 @@ class AttendanceReportWizard(models.AbstractModel):
         sheet.autofilter(3, 0, last_row, len(headers) - 1)
         sheet.autofit()
 
-    def _write_sheet_mensual(self, workbook, formats, monthly_data):
+    def _write_sheet_monthly(self, workbook, formats, monthly_data):
         _ = self.env._
         sheet = workbook.add_worksheet(_("Mensual"))
         months = sorted({(data["year"], data["month"]) for data in monthly_data})
@@ -483,7 +483,7 @@ class AttendanceReportWizard(models.AbstractModel):
         sheet.set_column(2, 1 + len(blocks) * 4, 13)
         sheet.freeze_panes(5, 2)
 
-    def _write_sheet_ausencias(self, workbook, formats, leaves):
+    def _write_sheet_leaves(self, workbook, formats, leaves):
         _ = self.env._
         sheet = workbook.add_worksheet("Ausencias")
         headers = [
@@ -546,7 +546,7 @@ class AttendanceReportWizard(models.AbstractModel):
         sheet.set_column(0, 0, 22)
         sheet.freeze_panes(4, 0)
 
-    def _write_sheet_teletrabajo(self, workbook, formats, telework):
+    def _write_sheet_telework(self, workbook, formats, telework):
         _ = self.env._
         sheet = workbook.add_worksheet(_("Telework"))
         headers = [_("Employee"), _("Department"), _("Date"), _("Day"), _("Status")]
@@ -596,7 +596,7 @@ class AttendanceReportWizard(models.AbstractModel):
         sheet.set_column(0, 0, 22)
         sheet.freeze_panes(4, 0)
 
-    def _write_sheet_incidencias(self, workbook, formats, incidents):
+    def _write_sheet_incidents(self, workbook, formats, incidents):
         _ = self.env._
         sheet = workbook.add_worksheet(_("Incidents"))
         headers = [_("Employee"), _("Department"), _("Date"), _("Type"), _("Detail")]
@@ -631,7 +631,7 @@ class AttendanceReportWizard(models.AbstractModel):
         sheet.set_column(0, 0, 22)
         sheet.freeze_panes(4, 0)
 
-    def _write_sheet_fichajes(self, workbook, formats, attendances, telework_days):
+    def _write_sheet_attendances(self, workbook, formats, attendances, telework_days):
         _ = self.env._
         no_checkout = _("No check-out")
         sheet = workbook.add_worksheet(_("Attendances"))
