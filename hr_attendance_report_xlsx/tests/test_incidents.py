@@ -10,16 +10,16 @@ class TestIncidents(TransactionCase):
         super().setUpClass()
         cls.env.user.tz = "Europe/Madrid"
         cls.calendar = cls.env["resource.calendar"].create(
-            {"name": "Horario de prueba 40 h", "tz": "Europe/Madrid"}
+            {"name": "Test 40 h schedule", "tz": "Europe/Madrid"}
         )
         cls.employee = cls.env["hr.employee"].create(
-            {"name": "Empleado de prueba", "resource_calendar_id": cls.calendar.id}
+            {"name": "Test employee", "resource_calendar_id": cls.calendar.id}
         )
         cls.Wizard = cls.env["hr.attendance.report.wizard"]
 
         cls.leave_type = cls.env["hr.leave.type"].create(
             {
-                "name": "Vacaciones de prueba",
+                "name": "Test holidays",
                 "requires_allocation": "no",
                 "leave_validation_type": "hr",
             }
@@ -27,7 +27,7 @@ class TestIncidents(TransactionCase):
 
         cls.leave_type_no_validation = cls.env["hr.leave.type"].create(
             {
-                "name": "Baja de prueba",
+                "name": "Test sick leave",
                 "requires_allocation": "no",
                 "leave_validation_type": "no_validation",
             }
@@ -134,7 +134,7 @@ class TestIncidents(TransactionCase):
         )
         self.env["resource.calendar.leaves"].create(
             {
-                "name": "Festivo de prueba",
+                "name": "Test public holiday",
                 "calendar_id": self.calendar.id,
                 "date_from": "2025-10-06 22:00:00",
                 "date_to": "2025-10-07 21:59:59",

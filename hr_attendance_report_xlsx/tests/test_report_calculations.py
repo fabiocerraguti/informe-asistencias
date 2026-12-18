@@ -9,10 +9,10 @@ class TestReportCalculations(TransactionCase):
         super().setUpClass()
         cls.env.user.tz = "Europe/Madrid"
         cls.calendar = cls.env["resource.calendar"].create(
-            {"name": "Horario de prueba 40 h", "tz": "Europe/Madrid"}
+            {"name": "Test 40 h schedule", "tz": "Europe/Madrid"}
         )
         cls.employee = cls.env["hr.employee"].create(
-            {"name": "Empleado de prueba", "resource_calendar_id": cls.calendar.id}
+            {"name": "Test employee", "resource_calendar_id": cls.calendar.id}
         )
 
         cls.env["hr.attendance"].create(
@@ -26,7 +26,7 @@ class TestReportCalculations(TransactionCase):
 
         cls.leave_type = cls.env["hr.leave.type"].create(
             {
-                "name": "Baja de prueba",
+                "name": "Test sick leave",
                 "requires_allocation": "no",
                 "leave_validation_type": "no_validation",
             }
@@ -34,7 +34,7 @@ class TestReportCalculations(TransactionCase):
 
         cls.leave_type_approval = cls.env["hr.leave.type"].create(
             {
-                "name": "Vacaciones de prueba",
+                "name": "Test holidays",
                 "requires_allocation": "no",
                 "leave_validation_type": "hr",
             }
@@ -124,7 +124,7 @@ class TestReportCalculations(TransactionCase):
         """A public holiday reduces the expected hours but is not a leave."""
         self.env["resource.calendar.leaves"].create(
             {
-                "name": "Festivo de prueba",
+                "name": "Test public holiday",
                 "calendar_id": self.calendar.id,
                 "date_from": "2025-10-07 22:00:00",
                 "date_to": "2025-10-08 21:59:59",
@@ -138,7 +138,7 @@ class TestReportCalculations(TransactionCase):
     def test_start_day_mid_week(self):
         """First attendance on a Wednesday: Expected only from that day (24 h)."""
         new_employee = self.env["hr.employee"].create(
-            {"name": "Empleado nuevo", "resource_calendar_id": self.calendar.id}
+            {"name": "New employee", "resource_calendar_id": self.calendar.id}
         )
         self.env["hr.attendance"].create(
             {
@@ -163,7 +163,7 @@ class TestReportCalculations(TransactionCase):
                     0,
                     0,
                     {
-                        "name": f"Día {day}",
+                        "name": f"Day {day}",
                         "dayofweek": str(day),
                         "hour_from": 9,
                         "hour_to": 13,
@@ -173,13 +173,13 @@ class TestReportCalculations(TransactionCase):
             )
         calendar = self.env["resource.calendar"].create(
             {
-                "name": "Horario de prueba 20 h",
+                "name": "Test 20 h schedule",
                 "tz": "Europe/Madrid",
                 "attendance_ids": lines,
             }
         )
         employee = self.env["hr.employee"].create(
-            {"name": "Empleado de 20 h", "resource_calendar_id": calendar.id}
+            {"name": "20 h employee", "resource_calendar_id": calendar.id}
         )
         self.env["hr.attendance"].create(
             {
@@ -201,7 +201,7 @@ class TestReportCalculations(TransactionCase):
                     0,
                     0,
                     {
-                        "name": f"Intensivo {day}",
+                        "name": f"Intensive {day}",
                         "dayofweek": str(day),
                         "hour_from": 8,
                         "hour_to": 15,
@@ -212,14 +212,14 @@ class TestReportCalculations(TransactionCase):
 
         summer = self.env["resource.calendar"].create(
             {
-                "name": "Intensivo de prueba",
+                "name": "Test intensive",
                 "tz": "Europe/Madrid",
                 "attendance_ids": lines,
             }
         )
         self.calendar.summer_calendar_id = summer
         employee = self.env["hr.employee"].create(
-            {"name": "Empleado de verano", "resource_calendar_id": self.calendar.id}
+            {"name": "Summer employee", "resource_calendar_id": self.calendar.id}
         )
         self.env["hr.attendance"].create(
             {
@@ -305,7 +305,7 @@ class TestReportCalculations(TransactionCase):
         )
         calendar = self.env["resource.calendar"].create(
             {
-                "name": "Jornada de prueba",
+                "name": "Test working day",
                 "summer_calendar_id": intensive.id,
                 "summer_start_day": 1,
                 "summer_start_month": "7",
@@ -333,7 +333,7 @@ class TestReportCalculations(TransactionCase):
 
     def test_export_several_months(self):
         """A period of several months generates the Excel with the Monthly sheet."""
-        employee = self.env["hr.employee"].create({"name": "Varios meses"})
+        employee = self.env["hr.employee"].create({"name": "Several months"})
         for day in (6, 7):
             for month in (10, 11):
                 self.env["hr.attendance"].create(

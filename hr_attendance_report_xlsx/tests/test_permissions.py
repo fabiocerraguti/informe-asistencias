@@ -9,28 +9,28 @@ class TestPermissions(TransactionCase):
         super().setUpClass()
         cls.admin_user = new_test_user(
             cls.env,
-            login="admin_asistencias",
+            login="attendance_admin",
             groups="base.group_user,hr_attendance.group_hr_attendance_manager",
         )
         cls.officer_user = new_test_user(
             cls.env,
-            login="responsable",
+            login="officer",
             groups="base.group_user,hr_attendance.group_hr_attendance_officer",
         )
         cls.employee_user = new_test_user(
-            cls.env, login="empleado", groups="base.group_user"
+            cls.env, login="employee", groups="base.group_user"
         )
         Employee = cls.env["hr.employee"]
         cls.officer = Employee.create(
-            {"name": "Responsable", "user_id": cls.officer_user.id}
+            {"name": "Officer", "user_id": cls.officer_user.id}
         )
         cls.team_member = Employee.create(
-            {"name": "Miembro del equipo", "attendance_manager_id": cls.officer_user.id}
+            {"name": "Team member", "attendance_manager_id": cls.officer_user.id}
         )
         cls.employee = Employee.create(
-            {"name": "Empleado", "user_id": cls.employee_user.id}
+            {"name": "Employee", "user_id": cls.employee_user.id}
         )
-        cls.other = Employee.create({"name": "Otro empleado"})
+        cls.other = Employee.create({"name": "Other employee"})
 
     def _employees_seen_by(self, user):
         wizard = (
@@ -87,7 +87,7 @@ class TestPermissions(TransactionCase):
         """An employee without a role only sees his own leaves."""
         leave_type = self.env["hr.leave.type"].create(
             {
-                "name": "Baja de prueba",
+                "name": "Test sick leave",
                 "requires_allocation": "no",
                 "leave_validation_type": "no_validation",
             }
@@ -133,8 +133,8 @@ class TestPermissions(TransactionCase):
     def test_archived_employee_with_attendances(self):
         """An archived employee only appears if he checked in during the period."""
         Employee = self.env["hr.employee"]
-        worked = Employee.create({"name": "Se fue y fichó"})
-        not_worked = Employee.create({"name": "Se fue sin fichar"})
+        worked = Employee.create({"name": "Left after checking in"})
+        not_worked = Employee.create({"name": "Left without checking in"})
         self.env["hr.attendance"].create(
             {
                 "employee_id": worked.id,

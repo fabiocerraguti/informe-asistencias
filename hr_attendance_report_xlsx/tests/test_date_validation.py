@@ -35,11 +35,11 @@ class TestDateValidation(TransactionCase):
 
     def test_summer_date_does_not_exist(self):
         """A summer schedule with a non-existent date cannot be saved."""
-        summer = self.env["resource.calendar"].create({"name": "Intensivo de prueba"})
+        summer = self.env["resource.calendar"].create({"name": "Test intensive"})
         with self.assertRaises(ValidationError):
             self.env["resource.calendar"].create(
                 {
-                    "name": "Horario de prueba",
+                    "name": "Test schedule",
                     "summer_calendar_id": summer.id,
                     "summer_end_day": 31,
                     "summer_end_month": "6",
