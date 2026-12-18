@@ -258,7 +258,7 @@ class AttendanceReportWizard(models.AbstractModel):
 
     def _write_sheet_summary(self, workbook, formats, summary_data):
         _ = self.env._
-        sheet = workbook.add_worksheet(_("Resumen"))
+        sheet = workbook.add_worksheet(_("Summary"))
         headers = [
             _("Employee"),
             _("Department"),
@@ -271,7 +271,7 @@ class AttendanceReportWizard(models.AbstractModel):
             _("Balance (h)"),
             _("No check-out"),
         ]
-        sheet.write(0, 0, _("Resumen por empleado"), formats["title"])
+        sheet.write(0, 0, _(_("Summary by employee")), formats["title"])
         sheet.write(
             1,
             0,
@@ -301,7 +301,7 @@ class AttendanceReportWizard(models.AbstractModel):
             subtotal = self._sum_summary_rows(employees, label)
             self._write_summary_row(sheet, row, subtotal, formats, "total")
             row += 1
-        total = self._sum_summary_rows(summary_data, "TOTAL GENERAL")
+        total = self._sum_summary_rows(summary_data, _("GRAND TOTAL"))
         self._write_summary_row(sheet, row, total, formats, _("grand_total"))
         for criteria, color in (("<", "negative"), (">", "positive")):
             sheet.conditional_format(
@@ -338,7 +338,7 @@ class AttendanceReportWizard(models.AbstractModel):
 
     def _write_sheet_weekly(self, workbook, formats, weekly_data):
         _ = self.env._
-        sheet = workbook.add_worksheet("Semanal")
+        sheet = workbook.add_worksheet(_("Weekly"))
         headers = [
             _("Employee"),
             _("Department"),
@@ -405,7 +405,7 @@ class AttendanceReportWizard(models.AbstractModel):
 
     def _write_sheet_monthly(self, workbook, formats, monthly_data):
         _ = self.env._
-        sheet = workbook.add_worksheet(_("Mensual"))
+        sheet = workbook.add_worksheet(_("Monthly"))
         months = sorted({(data["year"], data["month"]) for data in monthly_data})
         employees = {}
         for data in monthly_data:
@@ -485,7 +485,7 @@ class AttendanceReportWizard(models.AbstractModel):
 
     def _write_sheet_leaves(self, workbook, formats, leaves):
         _ = self.env._
-        sheet = workbook.add_worksheet("Ausencias")
+        sheet = workbook.add_worksheet(_("Leaves"))
         headers = [
             _("Employee"),
             _("Department"),
