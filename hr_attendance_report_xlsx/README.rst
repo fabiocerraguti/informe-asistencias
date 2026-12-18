@@ -1,163 +1,170 @@
 ===================================
-Informe de asistencias a Excel
+Attendance report to Excel
 ===================================
 
-Asistente que exporta a Excel un informe de asistencias por empleado:
-horas trabajadas, horas teóricas según el horario, ausencias e incidencias.
+Wizard that exports an attendance report per employee to Excel: worked hours,
+expected hours according to the schedule, leaves and incidents.
 
-Uso
-===
+Usage
+=====
 
-#. Ir a **Asistencias → Informe Excel de Asistencias**.
-#. Elegir el periodo: semana, mes, año o fechas personalizadas.
-#. Elegir los empleados (si se deja vacío, se incluyen todos los que puede ver el usuario).
-#. Marcar **Detalle de fichajes** si se quiere la hoja con cada fichaje.
-#. Pulsar **Exportar Excel**.
+#. Go to **Attendances → Attendance Excel Report**.
+#. Choose the period: week, month, year or custom dates.
+#. Choose the employees (if left empty, every employee the user can see is included).
+#. Tick **Include attendance details** to get the sheet with every attendance.
+#. Click **Export to Excel**.
 
-Hojas del Excel
-===============
+The wizard and the Excel are shown in the user's language. The Spanish
+translation is in ``i18n/es.po``.
 
-* **Info**: filtros aplicados, enlaces a las hojas, cómo se calcula y leyenda de colores.
-* **Resumen**: totales por empleado, agrupados por departamento.
-* **Semanal**: detalle por empleado y semana (de lunes a domingo).
-* **Mensual**: detalle por empleado y mes. Solo aparece si el periodo abarca más de un mes.
-* **Ausencias**: ausencias del periodo, aprobadas y pendientes.
-* **Teletrabajo**: días de teletrabajo del periodo, aprobados y solicitados.
-  No aparecen los rechazados ni los borradores.
-* **Incidencias**: fichajes sin salida, ausencias pendientes de aprobar, días sin fichar
-  y días con más de 1 h de exceso sobre el horario.
-* **Fichajes**: cada entrada y salida. Solo aparece si se marca *Detalle de fichajes*.
-  La columna *Teletrabajo* indica si ese día el empleado tenía teletrabajo aprobado.
+Excel sheets
+============
 
-Cómo se calcula
-===============
+* **Info**: applied filters, links to the sheets, how it is calculated and colour legend.
+* **Summary**: totals per employee, grouped by department.
+* **Weekly**: detail per employee and week (Monday to Sunday).
+* **Monthly**: detail per employee and month. Only shown if the period covers more
+  than one month.
+* **Leaves**: leaves in the period, approved and pending.
+* **Telework**: telework days in the period, approved and requested.
+  Rejected and draft days are not shown.
+* **Incidents**: missing check-outs, leaves pending approval, days without check-in
+  and days with more than 1 h over the schedule.
+* **Attendances**: every check-in and check-out. Only shown if *Include attendance
+  details* is ticked. The *Telework* column shows whether the employee had approved
+  telework that day.
 
-* **Real**: horas fichadas. Odoo descuenta la pausa de la comida si el fichaje la incluye.
-* **Teórico**: horas que el empleado debía trabajar según su horario, sin contar
-  festivos ni ausencias aprobadas.
-* **Ausencias**: horas de ausencias aprobadas. Las pendientes no se descuentan.
-* **Validación**: Real − Teórico.
+How it is calculated
+====================
 
-No se cuentan los días anteriores a la fecha de alta del empleado, que se toma como
-la fecha más antigua entre su creación en Odoo y su primer fichaje.
+* **Real**: checked hours. Odoo deducts the lunch break if the attendance includes it.
+* **Expected**: hours the employee had to work according to their schedule, without
+  public holidays or approved leaves.
+* **Leaves**: hours of approved leaves. Pending leaves are not deducted.
+* **Balance**: Real − Expected.
 
-Permisos
-========
+Days before the employee's start date are not counted. The start date is the
+earliest between their creation in Odoo and their first attendance.
 
-Cualquier usuario interno puede sacar el informe, pero cada uno ve solo a los empleados
-que le corresponden según su rol en Asistencias:
+Permissions
+===========
 
-* **Administrador de Asistencias**: todos los empleados.
-* **Responsable**: él mismo y los empleados que le tienen como aprobador de
-  *Asistencia* en su ficha (*Información de trabajo → Aprobadores*).
-* **Resto de usuarios**: solo él mismo.
+Any internal user can export the report, but each one only sees the employees that
+match their role in Attendances:
 
-El desplegable de empleados del formulario solo ofrece a los empleados permitidos.
-Los datos (fichajes, ausencias…) se leen respetando los permisos que cada usuario
-tiene en Odoo.
+* **Attendance administrator**: every employee.
+* **Officer**: themselves and the employees that have them as *Attendance* approver
+  on their form (*Work Information → Approvers*).
+* **Other users**: only themselves.
 
-Configuración
+The employee dropdown of the wizard only offers the allowed employees. The data
+(attendances, leaves…) is read respecting each user's permissions in Odoo.
+
+Configuration
 =============
 
-Horarios
+Schedules
+---------
+
+The expected hours come from the schedule assigned to each employee
+(employee form → *Work Information* → *Working Hours*):
+
+* Each employee can have their own schedule (20 h, 40 h…), with different hours each day.
+  Days without hours in the schedule do not count as working days.
+* Public holidays are set up as public time off of the schedule.
+
+Summer hours
+------------
+
+When the module is installed, an *Intensive* schedule is created, Monday to Friday
+from 8:00 to 15:00. To use it:
+
+#. Open the normal schedule (*Employees → Configuration → Working Schedules*).
+#. In the **Summer hours** block, choose *Intensive* in **Summer schedule**.
+#. Check the dates (by default, from 1 July to 31 August).
+
+The dates have no year, so they apply automatically every year. Each schedule can
+have its own summer schedule, or none. The change affects every Odoo calculation
+that uses that schedule, not only the report.
+
+The *Intensive* schedule is data, so its name is not translated by ``i18n/es.po``.
+It can be renamed from Odoo.
+
+Telework
 --------
 
-El teórico sale del horario asignado a cada empleado
-(ficha del empleado → *Información de trabajo* → *Horas laborables*):
+Telework days are read from the telework calendar of the ``berpia_wfh`` module.
+That calendar already includes each employee's fixed days, day swaps and extra
+requested days.
 
-* Cada empleado puede tener su propio horario (20 h, 40 h…), con distintas horas cada día.
-  Los días sin horas en el horario no cuentan como laborables.
-* Los festivos se configuran como ausencias públicas del horario.
+The ``berpia_wfh`` module is optional. If it is installed, the Excel includes the
+*Telework* sheet and the *Telework* column in *Attendances*. If it is not, the
+report works the same, without that sheet or column.
 
+The report only reads that data and respects the access rules of ``berpia_wfh``.
+So, besides the report's own permissions, each user needs the following to see
+telework:
 
-Jornada intensiva de verano
----------------------------
+* **Employee**: sees their own telework. Nothing else is needed.
+* **Officer**: sees the telework of the employees whose form has them as
+  **Manager** (*Employees → employee form → Manager*). The *Coach* field does not
+  count, and neither does being the *Attendance* approver. If the Manager and the
+  *Attendance* approver are not the same person, the officer will see the
+  employee's attendances but not their telework, and the *Telework* column in
+  *Attendances* will show *No*.
+* **Administrator**: to see everyone's telework, they need the **Administrator**
+  group of *Teletrabajo*, in *Settings → Users → user → Access Rights →
+  Teletrabajo*. Setting the *admin* role in the user's *Teletrabajo-Wavext* tab is
+  not enough: that field does not give the group.
 
-Al instalar el módulo se crea un horario *Intensivo*, de lunes a viernes de 8:00 a 15:00.
-Para usarlo:
+Special cases
+=============
 
-#. Abrir el horario normal (*Empleados → Configuración → Horarios de trabajo*).
-#. En el bloque **Jornada de verano**, elegir *Intensivo* en **Horario de verano**.
-#. Revisar las fechas (por defecto, del 1 de julio al 31 de agosto).
+* **Today's attendance without check-out**: it does not count as *Missing
+  check-out*, because the employee may still be working. If it still has no
+  check-out the next day, it does.
+* **Archived employees**: they appear if they have attendances in the period.
+  Their expected hours and days without check-in are counted up to their
+  *departure date*.
+* **Leaves that start before or end after the period**: in the Leaves sheet,
+  *Days (total)* and *Hours (total)* are those of the whole leave. The Summary
+  only counts the part inside the period.
+* **Time zone**: hours are calculated with the user's time zone; if they have
+  none, with the company schedule's one.
+* **Weeks at the turn of the year**: the *Year* and *Week* columns follow ISO
+  numbering. For example, in the 2025 report the last row shows as *Year 2026,
+  Week 1*, because that week (29/12 to 4/1) has more days in 2026. The data of
+  that row only counts from 29/12 to 31/12, as *From* and *To* show.
 
-Las fechas no llevan año, así que se aplica automáticamente todos los años. Cada horario
-puede tener su propio horario de verano, o ninguno. El cambio afecta a todos los cálculos
-de Odoo que usan ese horario, no solo al informe.
+Known limitations
+=================
 
-Teletrabajo
------------
+* Odoo only keeps the employee's current schedule. If it is changed, previous
+  periods are also calculated with the new schedule.
+* The *Overtime* column of the Attendances sheet is the value Odoo stores when
+  checking in, calculated with the schedule at that moment.
+* Employees without an assigned schedule are not included in the report.
+* If an employee is archived without a *departure date*, their expected hours are
+  counted for the whole period.
+* The officer only sees the leaves of the employees for whom they are the *Time
+  Off* approver, because of Odoo's access rules.
 
-Los días de teletrabajo se leen del calendario de teletrabajo del módulo
-``berpia_wfh``. Ese calendario ya incluye los días fijos de cada empleado,
-los cambios de día y los días extra solicitados.
+Tests
+=====
 
-El módulo ``berpia_wfh`` es opcional. Si está instalado, el Excel incluye la
-hoja *Teletrabajo* y la columna *Teletrabajo* en *Fichajes*. Si no lo está,
-el informe funciona igual, sin esa hoja ni esa columna.
+The tests are in ``tests/`` and check:
 
-El informe solo lee esos datos y respeta las reglas de acceso de ``berpia_wfh``.
-Por eso, además de los permisos del propio informe, cada usuario necesita lo
-siguiente para ver el teletrabajo:
-
-* **Empleado**: ve su propio teletrabajo. No necesita nada más.
-* **Responsable**: ve el teletrabajo de los empleados en cuya ficha figura
-  como **Gerente** (*Empleados → ficha del empleado → Gerente*). El campo
-  *Mentor* no cuenta, y tampoco ser aprobador de *Asistencia*. Si el Gerente y
-  el aprobador de *Asistencia* no son la misma persona, el responsable verá los
-  fichajes del empleado pero no su teletrabajo, y en *Fichajes* la columna
-  *Teletrabajo* saldrá como *No*.
-* **Administrador**: para ver el teletrabajo de todos necesita el grupo
-  **Administrador** de *Teletrabajo*, en *Ajustes → Usuarios → usuario →
-  Permisos de acceso → Teletrabajo*. No basta con poner el rol *admin* en la
-  pestaña *Teletrabajo-Wavext* del usuario: ese campo no da el grupo.
-
-Casos especiales
-================
-
-* **Fichaje de hoy sin salida**: no cuenta como *Fichaje sin salida*, porque el
-  empleado puede seguir trabajando. Si sigue sin salida al día siguiente, sí sale.
-* **Empleados archivados**: salen si tienen fichajes dentro del periodo. Su
-  teórico y sus días sin fichar se cuentan hasta su *fecha de baja*.
-* **Ausencias que empiezan antes o acaban después del periodo**: en la hoja
-  Ausencias, *Días (total)* y *Horas (total)* son los de la ausencia completa. El
-  Resumen solo cuenta la parte que cae dentro del periodo.
-* **Zona horaria**: las horas se calculan con la zona horaria del usuario; si no
-  tiene, con la del horario de la empresa.
-* **Semanas en el cambio de año**: las columnas *Año* y *Semana* siguen la
-  numeración ISO. Por ejemplo, en el informe de 2025 la última fila sale como
-  *Año 2026, Semana 1*, porque esa semana (29/12 a 4/1) tiene más días en 2026.
-  Los datos de esa fila solo cuentan del 29/12 al 31/12, como indican *Desde*
-  y *Hasta*.
-
-Limitaciones conocidas
-======================
-
-* Odoo solo guarda el horario actual del empleado. Si se le cambia, los periodos
-  anteriores también se calculan con el horario nuevo.
-* La columna *Horas extra* de la hoja Fichajes es el dato que guarda Odoo al fichar,
-  calculado con el horario de ese momento.
-* Los empleados sin horario asignado no salen en el informe.
-* Si un empleado se archiva sin *fecha de baja*, su teórico se cuenta para el
-  periodo entero.
-* El responsable solo ve las ausencias de los empleados de los que es aprobador
-  de *Ausencias*, por las reglas de acceso de Odoo.
-
-Pruebas
-=======
-
-Los tests están en ``tests/`` y comprueban:
-
-* **Periodos y fechas**: meses, año, cuándo sale la hoja Mensual y validación de fechas.
-* **Cálculos**: teórico, real, ausencias, festivos, fecha de alta, horario de 20 h,
-  jornada de verano (también la columna *Jornada*), semanas que empiezan a mitad,
-  suma del Resumen y meses.
-* **Exportación**: un periodo de varios meses genera el Excel completo con todas las
-  hojas.
-* **Incidencias**: los cuatro tipos, los casos en que no deben salir, el fichaje
-  en curso de hoy y los días posteriores a la fecha de baja.
-* **Permisos**: qué empleados y qué ausencias ve cada tipo de usuario, que un
-  empleado no permitido pasado a mano se descarta, los empleados archivados y la
-  zona horaria por defecto.
-* **Teletrabajo**: qué estados salen en la hoja, la columna de Fichajes y que cada
-  empleado ve solo lo suyo. Estos tests se saltan si ``berpia_wfh`` no está
-  instalado.
+* **Periods and dates**: months, year, when the Monthly sheet is shown and date
+  validation.
+* **Calculations**: expected, real, leaves, public holidays, start date, 20 h
+  schedule, summer hours (also the *Working day* column), weeks starting midway,
+  Summary totals and months.
+* **Export**: a period of several months generates the whole Excel with every sheet.
+* **Incidents**: the four types, the cases where they must not appear, today's
+  open attendance and the days after the departure date.
+* **Permissions**: which employees and leaves each kind of user sees, that a not
+  allowed employee passed by hand is left out, archived employees and the default
+  time zone.
+* **Telework**: which states appear in the sheet, the Attendances column and that
+  each employee only sees their own. These tests are skipped if ``berpia_wfh`` is
+  not installed.
