@@ -64,7 +64,7 @@ class AttendanceReportWizard(models.TransientModel):
     )
 
     date_from = fields.Date(
-        string="from",
+        string="From",
         required=True,
         compute="_compute_date_from",
         store=True,

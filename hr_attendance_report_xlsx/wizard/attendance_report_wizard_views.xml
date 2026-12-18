@@ -23,7 +23,7 @@
 
                 <footer>
                     <button
-                        string="Export Excel"
+                        string="Export to Excel"
                         name="action_export_excel"
                         type="object"
                         class="btn-primary"
