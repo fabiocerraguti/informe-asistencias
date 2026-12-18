@@ -47,7 +47,7 @@ class TestPermissions(TransactionCase):
         return wizard._get_report_employees()
 
     def test_admin_sees_everyone(self):
-        """El administrador ve a todos los empleados."""
+        """The administrator sees every employee."""
         employees = self._employees_seen_by(self.admin_user)
         self.assertIn(self.officer, employees)
         self.assertIn(self.team_member, employees)
@@ -55,17 +55,17 @@ class TestPermissions(TransactionCase):
         self.assertIn(self.other, employees)
 
     def test_officer_sees_himself_and_team(self):
-        """El responsable ve a él mismo y a su equipo, y a nadie más."""
+        """The officer sees himself and his team, and nobody else."""
         employees = self._employees_seen_by(self.officer_user)
         self.assertEqual(employees, self.officer | self.team_member)
 
     def test_employee_sees_only_himself(self):
-        """Un empleado sin rol solo se ve a sí mismo."""
+        """An employee without a role only sees himself."""
         employees = self._employees_seen_by(self.employee_user)
         self.assertEqual(employees, self.employee)
 
     def test_every_role_can_export(self):
-        """Los tres tipos de usuarios pueden sacar el excel entero."""
+        """The three kinds of users can export the whole Excel."""
         for user in (self.admin_user, self.officer_user, self.employee_user):
             with self.subTest(user=user.login):
                 wizard = (
@@ -84,7 +84,7 @@ class TestPermissions(TransactionCase):
                 self.assertTrue(wizard.excel_file)
 
     def test_employee_sees_only_his_leaves(self):
-        """Un empleado sin rol solo ve sus propias ausencias."""
+        """An employee without a role only sees his own leaves."""
         leave_type = self.env["hr.leave.type"].create(
             {
                 "name": "Baja de prueba",
@@ -116,7 +116,7 @@ class TestPermissions(TransactionCase):
         self.assertEqual(leaves.employee_id, self.employee)
 
     def test_dropdown_offers_only_allowed(self):
-        """El desplegable del responsable solo ofrece a él y a su equipo."""
+        """The officer's dropdown only offers himself and his team."""
         wizard = (
             self.env["hr.attendance.report.wizard"]
             .with_user(self.officer_user)
@@ -131,7 +131,7 @@ class TestPermissions(TransactionCase):
         self.assertEqual(wizard.allowed_employee_ids, self.officer | self.team_member)
 
     def test_archived_employee_with_attendances(self):
-        """Un empleado archivado sale solo si fichó en el periodo."""
+        """An archived employee only appears if he checked in during the period."""
         Employee = self.env["hr.employee"]
         worked = Employee.create({"name": "Se fue y fichó"})
         not_worked = Employee.create({"name": "Se fue sin fichar"})
@@ -149,7 +149,7 @@ class TestPermissions(TransactionCase):
         self.assertNotIn(not_worked, employees)
 
     def test_report_tz_without_user_tz(self):
-        """Sin zona horaria en el usuario, se usa la del horario de la empresa."""
+        """If the user has no time zone, the company schedule's one is used."""
         self.employee_user.tz = False
         wizard = (
             self.env["hr.attendance.report.wizard"]
@@ -166,7 +166,7 @@ class TestPermissions(TransactionCase):
         self.assertEqual(wizard._get_report_tz(), expected)
 
     def test_hidden_employee_is_ignored(self):
-        """Un empleado no permitido pasado a mano no sale en el informe."""
+        """A not allowed employee passed by hand is left out of the report."""
         wizard = (
             self.env["hr.attendance.report.wizard"]
             .with_user(self.employee_user)

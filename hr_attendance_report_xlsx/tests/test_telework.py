@@ -63,7 +63,7 @@ class TestTelework(TransactionCase):
         )
 
     def test_sheet_shows_approved_and_requested(self):
-        """La hoja muestra aprobados y solicitados, no rechazados ni borradores."""
+        """The sheet shows approved and requested days, not rejected or drafts."""
         telework = self._wizard(self.employee_user)._get_telework()
         rows = {(row["date"], row["state"]) for row in telework}
         self.assertEqual(
@@ -72,11 +72,11 @@ class TestTelework(TransactionCase):
         )
 
     def test_fichajes_column_only_approved(self):
-        """La columna de Fichajes solo cuenta los días aprobados."""
+        """The Attendances column only counts approved days."""
         days = self._wizard(self.employee_user)._get_telework_days()
         self.assertEqual(days, {(self.employee.id, date(2025, 10, 6))})
 
     def test_employee_sees_only_own_telework(self):
-        """Un empleado sin rol solo ve su propio teletrabajo."""
+        """An employee without a role only sees his own telework."""
         telework = self._wizard(self.employee_user)._get_telework()
         self.assertEqual({row["employee"] for row in telework}, {"Empleado"})

@@ -52,7 +52,7 @@ class TestReportCalculations(TransactionCase):
         )
 
     def test_theoretical_full_week(self):
-        """Semana completa sin fichajes: Teórico 40 h y Validación −40 h."""
+        """Full week without attendances: Expected 40 h and Balance −40 h."""
         wizard = self.Wizard.create(
             {
                 "period": "custom",
@@ -69,7 +69,7 @@ class TestReportCalculations(TransactionCase):
         self.assertEqual(week["validation_hours"], -40)
 
     def test_real_and_validation(self):
-        """Ficha de 8 a 16 de lunes a viernes: Real 35 h (sin la hora de comer)."""
+        """Checks in from 8 to 16, Monday to Friday: Real 35 h (without lunch)."""
         attendances = self.env["hr.attendance"]
         for day in range(6, 11):
             attendances |= self.env["hr.attendance"].create(
@@ -87,7 +87,7 @@ class TestReportCalculations(TransactionCase):
         self.assertAlmostEqual(week["validation_hours"], -5)
 
     def test_approved_leaves(self):
-        """Un día de baja aprobada: Teórico 32 h y Ausencias 8 h."""
+        """One day of approved sick leave: Expected 32 h and Leaves 8 h."""
         leave = self.env["hr.leave"].create(
             {
                 "employee_id": self.employee.id,
@@ -105,7 +105,7 @@ class TestReportCalculations(TransactionCase):
         self.assertAlmostEqual(week["leave_hours"], 8)
 
     def test_pending_leave_not_deducted(self):
-        """Un día de vacaciones pendiente: no descuenta del teórico."""
+        """One pending day of holidays: not deducted from expected."""
         leave = self.env["hr.leave"].create(
             {
                 "employee_id": self.employee.id,
@@ -121,7 +121,7 @@ class TestReportCalculations(TransactionCase):
         self.assertAlmostEqual(week["leave_hours"], 0)
 
     def test_public_holiday(self):
-        """Un festivo reduce el teórico, pero no cuenta como ausencia."""
+        """A public holiday reduces the expected hours but is not a leave."""
         self.env["resource.calendar.leaves"].create(
             {
                 "name": "Festivo de prueba",
@@ -136,7 +136,7 @@ class TestReportCalculations(TransactionCase):
         self.assertAlmostEqual(week["leave_hours"], 0)
 
     def test_start_day_mid_week(self):
-        """Primer fichaje un miércoles: Teórico solo desde ese día (24 h)."""
+        """First attendance on a Wednesday: Expected only from that day (24 h)."""
         new_employee = self.env["hr.employee"].create(
             {"name": "Empleado nuevo", "resource_calendar_id": self.calendar.id}
         )
@@ -155,7 +155,7 @@ class TestReportCalculations(TransactionCase):
         self.assertAlmostEqual(week["theoretical_hours"], 24)
 
     def test_theoretical_part_time(self):
-        """Horario de 20 h: el teórico de una semana completa es 20 h."""
+        """20 h schedule: the expected hours of a full week are 20 h."""
         lines = []
         for day in range(5):
             lines.append(
@@ -193,7 +193,7 @@ class TestReportCalculations(TransactionCase):
         self.assertAlmostEqual(week["theoretical_hours"], 20)
 
     def test_summer_calendar(self):
-        """Con horario de verano, julio usa el intensivo y junio el normal."""
+        """With summer hours, July uses the intensive schedule and June the normal."""
         lines = []
         for day in range(5):
             lines.append(
@@ -234,7 +234,7 @@ class TestReportCalculations(TransactionCase):
         self.assertEqual(theoretical, [40, 36, 35])
 
     def test_week_starts_mid_period(self):
-        """Si el periodo empieza en jueves, la semana solo cuenta desde el jueves"""
+        """If the period starts on Thursday, the week only counts from Thursday."""
         wizard = self._create_wizard(date(2025, 10, 9), date(2025, 10, 12))
         rows = wizard._get_period_data(self.env["hr.attendance"])
         self.assertEqual(len(rows), 1)
@@ -242,7 +242,7 @@ class TestReportCalculations(TransactionCase):
         self.assertAlmostEqual(rows[0]["theoretical_hours"], 16)
 
     def test_summary_adds_up_weeks(self):
-        """El Resumen suma las horas de todas las semanas del empleado."""
+        """The Summary adds up the hours of all the employee's weeks."""
         attendances = self.env["hr.attendance"].create(
             [
                 {
@@ -268,27 +268,27 @@ class TestReportCalculations(TransactionCase):
         self.assertAlmostEqual(summary[0]["validation_hours"], -66)
 
     def test_month_grouping(self):
-        """Agrupado por meses, cada mes cuenta solo sus días."""
+        """Grouped by month, each month only counts its own days."""
         wizard = self._create_wizard(date(2025, 9, 29), date(2025, 10, 5))
         rows = wizard._get_period_data(self.env["hr.attendance"], "month")
         theoretical = [row["theoretical_hours"] for row in rows]
         self.assertEqual(theoretical, [16, 24])
 
     def test_show_monthly(self):
-        """La hoja Mensual solo sale si el periodo abarca más de un mes."""
+        """The Monthly sheet only appears if the period covers more than one month."""
         one_month = self._create_wizard(date(2025, 10, 1), date(2025, 10, 31))
         two_months = self._create_wizard(date(2025, 9, 29), date(2025, 10, 5))
         self.assertFalse(one_month._show_monthly())
         self.assertTrue(two_months._show_monthly())
 
     def test_year_period_dates(self):
-        """Al elegir un año, el periodo va del 1 de enero al 31 de diciembre."""
+        """When a year is chosen, the period goes from 1 January to 31 December."""
         wizard = self.Wizard.create({"period": "year", "year": "2025"})
         self.assertEqual(wizard.date_from, date(2025, 1, 1))
         self.assertEqual(wizard.date_to, date(2025, 12, 31))
 
     def test_intensive_calendar_from_data(self):
-        """El módulo crea el horario Intensivo de 8 a 15, 35 h a la semana."""
+        """The module creates the Intensive schedule from 8 to 15, 35 h a week."""
         intensive = self.env.ref(
             "hr_attendance_report_xlsx.resource_calendar_intensive"
         )
@@ -299,7 +299,7 @@ class TestReportCalculations(TransactionCase):
         self.assertEqual(intensive.full_time_required_hours, 35)
 
     def test_hours_per_day_in_summer(self):
-        """La jornada del Resumen tiene en cuenta el horario de verano."""
+        """The Summary working day takes the summer schedule into account."""
         intensive = self.env.ref(
             "hr_attendance_report_xlsx.resource_calendar_intensive"
         )
@@ -332,7 +332,7 @@ class TestReportCalculations(TransactionCase):
                 self.assertEqual(wizard._get_hours_per_day(calendar), expected)
 
     def test_export_several_months(self):
-        """Un periodo de varios meses genera el Excel con la hoja Mensual."""
+        """A period of several months generates the Excel with the Monthly sheet."""
         employee = self.env["hr.employee"].create({"name": "Varios meses"})
         for day in (6, 7):
             for month in (10, 11):

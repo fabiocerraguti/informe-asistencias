@@ -44,7 +44,7 @@ class TestIncidents(TransactionCase):
         )
 
     def test_missing_checkout(self):
-        """Un fichaje sin salida aparece como incidencia."""
+        """An attendance without check-out appears as an incident."""
         attendance = self.env["hr.attendance"].create(
             {"employee_id": self.employee.id, "check_in": "2025-10-06 07:00:00"}
         )
@@ -56,7 +56,7 @@ class TestIncidents(TransactionCase):
         self.assertEqual(incidents[0]["detail"], "Check-in at 09:00 with no check-out")
 
     def test_open_attendance_today_is_not_incident(self):
-        """Quien ha fichado hoy y sigue trabajando no sale como sin salida."""
+        """Someone who checked in today and is still working is not an incident."""
         self.env["hr.attendance"].create(
             {"employee_id": self.employee.id, "check_in": fields.Datetime.now()}
         )
@@ -67,7 +67,7 @@ class TestIncidents(TransactionCase):
         self.assertNotIn("Missing check-out", types)
 
     def test_pending_leave(self):
-        """Una ausencia sin aprobar aparece como incidencia."""
+        """A leave not approved appears as an incident."""
         self.env["hr.leave"].create(
             {
                 "employee_id": self.employee.id,
@@ -84,7 +84,7 @@ class TestIncidents(TransactionCase):
         self.assertEqual(pending[0]["date"], date(2025, 10, 8))
 
     def test_missing_day(self):
-        """Un día laborable sin fichajes aparece como incidencia."""
+        """A working day without attendances appears as an incident."""
         attendance = self.env["hr.attendance"].create(
             {
                 "employee_id": self.employee.id,
@@ -102,7 +102,7 @@ class TestIncidents(TransactionCase):
         )
 
     def test_missing_day_ignores_approved_leave(self):
-        """Un día con ausencia aprobada no es día sin fichar."""
+        """A day with an approved leave is not a day without check-in."""
         attendance = self.env["hr.attendance"].create(
             {
                 "employee_id": self.employee.id,
@@ -124,7 +124,7 @@ class TestIncidents(TransactionCase):
         self.assertEqual(len(missing), 0)
 
     def test_missing_day_ignores_public_holiday(self):
-        """Un festivo no es día sin fichar."""
+        """A public holiday is not a day without check-in."""
         attendance = self.env["hr.attendance"].create(
             {
                 "employee_id": self.employee.id,
@@ -146,7 +146,7 @@ class TestIncidents(TransactionCase):
         self.assertEqual(len(missing), 0)
 
     def test_missing_day_before_start_date(self):
-        """Los días anteriores a la fecha de alta no son días sin fichar."""
+        """Days before the start date are not days without check-in."""
         attendance = self.env["hr.attendance"].create(
             {
                 "employee_id": self.employee.id,
@@ -160,7 +160,7 @@ class TestIncidents(TransactionCase):
         self.assertEqual(len(missing), 0)
 
     def test_overtime(self):
-        """Más de 1 h extra en un día es incidencia; menos de 1 h, no."""
+        """More than 1 h of overtime in a day is an incident; less than 1 h is not."""
         attendances = self.env["hr.attendance"].create(
             [
                 {
@@ -183,7 +183,7 @@ class TestIncidents(TransactionCase):
         self.assertEqual(overtime[0]["detail"], "1:30 h more than planned")
 
     def test_overtime_exactly_one_hour(self):
-        """Exactamente 1 h de exceso no es incidencia (tiene que ser más de 1 h)."""
+        """Exactly 1 h of overtime is not an incident (it must be more than 1 h)."""
         attendance = self.env["hr.attendance"].create(
             {
                 "employee_id": self.employee.id,
@@ -197,7 +197,7 @@ class TestIncidents(TransactionCase):
         self.assertEqual(len(overtime), 0)
 
     def test_no_missing_days_after_departure(self):
-        """Después de la fecha de baja no salen días sin fichar."""
+        """After the departure date there are no days without check-in."""
         self.env["hr.attendance"].create(
             {
                 "employee_id": self.employee.id,

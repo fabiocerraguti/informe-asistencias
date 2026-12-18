@@ -11,7 +11,7 @@ class TestDateValidation(TransactionCase):
         cls.Wizard = cls.env["hr.attendance.report.wizard"]
 
     def test_date_from_after_date_to(self):
-        """Personalizado: 'Desde' posterior a 'Hasta' da error."""
+        """Custom: 'From' later than 'To' raises an error."""
         with self.assertRaises(ValidationError):
             self.Wizard.create(
                 {
@@ -22,7 +22,7 @@ class TestDateValidation(TransactionCase):
             )
 
     def test_valid_dates(self):
-        """Personalizado: con fechas correctas se crea sin error."""
+        """Custom: valid dates are saved without error."""
         wizard = self.Wizard.create(
             {
                 "period": "custom",
@@ -34,7 +34,7 @@ class TestDateValidation(TransactionCase):
         self.assertEqual(wizard.date_to, date(2026, 10, 31))
 
     def test_summer_date_does_not_exist(self):
-        """No se puede guardar un horario de verano con una fecha que no existe."""
+        """A summer schedule with a non-existent date cannot be saved."""
         summer = self.env["resource.calendar"].create({"name": "Intensivo de prueba"})
         with self.assertRaises(ValidationError):
             self.env["resource.calendar"].create(
