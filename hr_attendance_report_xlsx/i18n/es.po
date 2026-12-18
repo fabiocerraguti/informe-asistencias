@@ -1,0 +1,926 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* hr_attendance_report_xlsx
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 18.0-20261203\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-18 10:09+0000\n"
+"PO-Revision-Date: 2026-12-18 10:09+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_data.py:0
+msgid "%(leave_type)s from %(start)s to %(end)s not approved"
+msgstr "%(leave_type)s del %(start)s al %(end)s sin aprobar"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_data.py:0
+msgid "%(normal)s / %(summer)s in summer"
+msgstr "%(normal)s / %(summer)s en verano"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_data.py:0
+msgid "%(time)s h more than planned"
+msgstr "%(time)s h más de lo previsto"
+
+#. module: hr_attendance_report_xlsx
+#: model_terms:ir.ui.view,arch_db:hr_attendance_report_xlsx.resource_calendar_form_summer
+msgid "<span>of</span>"
+msgstr "<span>de</span>"
+
+#. module: hr_attendance_report_xlsx
+#: model:ir.model.fields,help:hr_attendance_report_xlsx.field_hr_attendance_report_wizard__include_attendances
+msgid ""
+"Adds a sheet with every check-in and check-out. It is ticked automatically "
+"for periods of one week or less"
+msgstr "Añade una hoja con cada entrada y salida. Se marca sola en periodos de una semana o menos"
+
+#. module: hr_attendance_report_xlsx
+#: model_terms:ir.ui.view,arch_db:hr_attendance_report_xlsx.hr_attendance_report_wizard_view_form
+msgid "All employees"
+msgstr "Todos los empleados"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "All the employees you can see"
+msgstr "Todos los que puedes ver"
+
+#. module: hr_attendance_report_xlsx
+#: model:ir.model.fields,field_description:hr_attendance_report_xlsx.field_hr_attendance_report_wizard__allowed_employee_ids
+msgid "Allowed Employee"
+msgstr "Empleados permitidos"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Applied filters"
+msgstr "Filtros aplicados"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_data.py:0
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Approved"
+msgstr "Aprobado"
+
+#. module: hr_attendance_report_xlsx
+#: model:ir.model.fields.selection,name:hr_attendance_report_xlsx.selection__hr_attendance_report_wizard__month__4
+#: model:ir.model.fields.selection,name:hr_attendance_report_xlsx.selection__resource_calendar__summer_end_month__4
+#: model:ir.model.fields.selection,name:hr_attendance_report_xlsx.selection__resource_calendar__summer_start_month__4
+msgid "April"
+msgstr "Abril"
+
+#. module: hr_attendance_report_xlsx
+#: model:ir.ui.menu,name:hr_attendance_report_xlsx.hr_attendance_report_wizard_menu
+msgid "Attendance Excel Report"
+msgstr "Informe Excel de asistencias"
+
+#. module: hr_attendance_report_xlsx
+#: model:ir.actions.act_window,name:hr_attendance_report_xlsx.hr_attendance_report_wizard_action
+#: model_terms:ir.ui.view,arch_db:hr_attendance_report_xlsx.hr_attendance_report_wizard_view_form
+msgid "Attendance Report"
+msgstr "Informe de asistencias"
+
+#. module: hr_attendance_report_xlsx
+#: model:ir.model,name:hr_attendance_report_xlsx.model_hr_attendance_report_data
+msgid "Attendance Report Calculations"
+msgstr "Cálculos del informe de asistencias"
+
+#. module: hr_attendance_report_xlsx
+#: model:ir.model,name:hr_attendance_report_xlsx.model_hr_attendance_report_xlsx
+msgid "Attendance Report Excel Writer"
+msgstr "Generador Excel del informe de asistencias"
+
+#. module: hr_attendance_report_xlsx
+#: model:ir.model,name:hr_attendance_report_xlsx.model_hr_attendance_report_wizard
+msgid "Attendance Report Wizard"
+msgstr "Asistente del informe de asistencias"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Attendance detail"
+msgstr "Detalle de fichajes"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Attendance details"
+msgstr "Detalle de fichajes"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Attendance report"
+msgstr "Informe de asistencias"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_wizard.py:0
+msgid "Attendance_report"
+msgstr "Informe_asistencias"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Attendances"
+msgstr "Fichajes"
+
+#. module: hr_attendance_report_xlsx
+#: model:ir.model.fields.selection,name:hr_attendance_report_xlsx.selection__hr_attendance_report_wizard__month__8
+#: model:ir.model.fields.selection,name:hr_attendance_report_xlsx.selection__resource_calendar__summer_end_month__8
+#: model:ir.model.fields.selection,name:hr_attendance_report_xlsx.selection__resource_calendar__summer_start_month__8
+msgid "August"
+msgstr "Agosto"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Balance"
+msgstr "Validación"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Balance (h)"
+msgstr "Validación (h)"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "By employee and week, Monday to Sunday"
+msgstr "Por empleado y semana, de lunes a domingo"
+
+#. module: hr_attendance_report_xlsx
+#: model_terms:ir.ui.view,arch_db:hr_attendance_report_xlsx.hr_attendance_report_wizard_view_form
+msgid "Cancel"
+msgstr "Cancelar"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Check-in"
+msgstr "Entrada"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_data.py:0
+msgid "Check-in at %(time)s with no check-out"
+msgstr "Entrada a las %(time)s sin salida"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Check-out"
+msgstr "Salida"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid ""
+"Checked hours: from check-in to check-out of each attendance, minus the "
+"lunch break if the attendance includes it."
+msgstr "Horas fichadas: de la entrada a la salida de cada fichaje, descontando la pausa de la comida si el fichaje la incluye."
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Colour legend"
+msgstr "Leyenda de colores"
+
+#. module: hr_attendance_report_xlsx
+#: model:ir.model.fields,field_description:hr_attendance_report_xlsx.field_hr_attendance_report_wizard__create_uid
+msgid "Created by"
+msgstr "Creado por"
+
+#. module: hr_attendance_report_xlsx
+#: model:ir.model.fields,field_description:hr_attendance_report_xlsx.field_hr_attendance_report_wizard__create_date
+msgid "Created on"
+msgstr "Creado el"
+
+#. module: hr_attendance_report_xlsx
+#: model:ir.model.fields.selection,name:hr_attendance_report_xlsx.selection__hr_attendance_report_wizard__period__custom
+msgid "Custom"
+msgstr "Personalizado"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Date"
+msgstr "Fecha"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Day"
+msgstr "Día"
+
+#. module: hr_attendance_report_xlsx
+#: model:ir.model.fields,help:hr_attendance_report_xlsx.field_resource_calendar__summer_start_day
+msgid "Day when the summer schedule starts"
+msgstr "Día en que empieza la jornada de verano"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_data.py:0
+msgid "Day without check-in"
+msgstr "Día sin fichar"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Days (total)"
+msgstr "Días (total)"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Days worked"
+msgstr "Días trabajados"
+
+#. module: hr_attendance_report_xlsx
+#: model:ir.model.fields.selection,name:hr_attendance_report_xlsx.selection__hr_attendance_report_wizard__month__12
+#: model:ir.model.fields.selection,name:hr_attendance_report_xlsx.selection__resource_calendar__summer_end_month__12
+#: model:ir.model.fields.selection,name:hr_attendance_report_xlsx.selection__resource_calendar__summer_start_month__12
+msgid "December"
+msgstr "Diciembre"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Deducted from expected?"
+msgstr "¿Descuenta del teórico?"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Department"
+msgstr "Departamento"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Detail"
+msgstr "Detalle"
+
+#. module: hr_attendance_report_xlsx
+#: model:ir.model.fields,field_description:hr_attendance_report_xlsx.field_hr_attendance_report_wizard__display_name
+msgid "Display Name"
+msgstr "Nombre mostrado"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Employee"
+msgstr "Empleado"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+#: model:ir.model.fields,field_description:hr_attendance_report_xlsx.field_hr_attendance_report_wizard__employee_ids
+msgid "Employees"
+msgstr "Empleados"
+
+#. module: hr_attendance_report_xlsx
+#: model:ir.model.fields,field_description:hr_attendance_report_xlsx.field_resource_calendar__summer_end_day
+msgid "End day"
+msgstr "Día de fin"
+
+#. module: hr_attendance_report_xlsx
+#: model:ir.model.fields,field_description:hr_attendance_report_xlsx.field_resource_calendar__summer_end_month
+msgid "End month"
+msgstr "Mes de fin"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Every check-in and check-out recorded in Odoo"
+msgstr "Cada entrada y salida registrada en Odoo"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Every check-in and check-out, day by day"
+msgstr "Cada entrada y salida, día a día"
+
+#. module: hr_attendance_report_xlsx
+#: model:ir.model.fields,field_description:hr_attendance_report_xlsx.field_hr_attendance_report_wizard__excel_file
+msgid "Excel file"
+msgstr "Archivo Excel"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_data.py:0
+msgid "Excess hours"
+msgstr "Exceso de horas"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Expected"
+msgstr "Teórico"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Expected (h)"
+msgstr "Teórico (h)"
+
+#. module: hr_attendance_report_xlsx
+#: model_terms:ir.ui.view,arch_db:hr_attendance_report_xlsx.hr_attendance_report_wizard_view_form
+msgid "Export to Excel"
+msgstr "Exportar Excel"
+
+#. module: hr_attendance_report_xlsx
+#: model:ir.model.fields.selection,name:hr_attendance_report_xlsx.selection__hr_attendance_report_wizard__month__2
+#: model:ir.model.fields.selection,name:hr_attendance_report_xlsx.selection__resource_calendar__summer_end_month__2
+#: model:ir.model.fields.selection,name:hr_attendance_report_xlsx.selection__resource_calendar__summer_start_month__2
+msgid "February"
+msgstr "Febrero"
+
+#. module: hr_attendance_report_xlsx
+#: model:ir.model.fields,field_description:hr_attendance_report_xlsx.field_hr_attendance_report_wizard__excel_filename
+msgid "File name"
+msgstr "Nombre del archivo"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Friday"
+msgstr "Viernes"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+#: model:ir.model.fields,field_description:hr_attendance_report_xlsx.field_hr_attendance_report_wizard__date_from
+#: model_terms:ir.ui.view,arch_db:hr_attendance_report_xlsx.resource_calendar_form_summer
+msgid "From"
+msgstr "Desde"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "GRAND TOTAL"
+msgstr "TOTAL GENERAL"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Generated by"
+msgstr "Generado por"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Generated on"
+msgstr "Generado el"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Holidays, sick leaves and other leaves, approved and pending"
+msgstr "Vacaciones, bajas y otras ausencias, aprobadas y pendientes"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Hours"
+msgstr "Horas"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Hours (total)"
+msgstr "Horas (total)"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Hours of each employee, month by month"
+msgstr "Horas de cada empleado mes a mes"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Hours of each employee, week by week"
+msgstr "Horas de cada empleado, semana a semana"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Hours of holidays, sick leaves and other approved leaves."
+msgstr "Horas de vacaciones, bajas y otras ausencias aprobadas."
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid ""
+"Hours to work according to the employee's schedule in Odoo, without public "
+"holidays or approved leaves. If the schedule has summer hours, they are used"
+" on those dates."
+msgstr "Horas que debía trabajar según su horario en Odoo, sin contar festivos ni ausencias aprobadas. Si su horario tiene jornada de verano, en esas fechas se usa esa."
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "How it is calculated"
+msgstr "Cómo se calcula"
+
+#. module: hr_attendance_report_xlsx
+#: model:ir.model.fields,field_description:hr_attendance_report_xlsx.field_hr_attendance_report_wizard__id
+msgid "ID"
+msgstr "ID"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "In Attendances: the check-out time is missing. Review it in Odoo."
+msgstr "En Fichajes: falta la hora de salida. Hay que revisarlo en Odoo."
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "In Balance: some hours are missing."
+msgstr "En la Validación: le faltan horas por trabajar."
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "In Balance: worked more hours than expected."
+msgstr "En la Validación: ha trabajado más horas de las que le tocaban."
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Incidents"
+msgstr "Incidencias"
+
+#. module: hr_attendance_report_xlsx
+#: model:ir.model.fields,field_description:hr_attendance_report_xlsx.field_hr_attendance_report_wizard__include_attendances
+msgid "Include attendance details"
+msgstr "Incluir detalle de fichajes"
+
+#. module: hr_attendance_report_xlsx
+#: model:ir.model.fields.selection,name:hr_attendance_report_xlsx.selection__hr_attendance_report_wizard__month__1
+#: model:ir.model.fields.selection,name:hr_attendance_report_xlsx.selection__resource_calendar__summer_end_month__1
+#: model:ir.model.fields.selection,name:hr_attendance_report_xlsx.selection__resource_calendar__summer_start_month__1
+msgid "January"
+msgstr "Enero"
+
+#. module: hr_attendance_report_xlsx
+#: model:ir.model.fields.selection,name:hr_attendance_report_xlsx.selection__hr_attendance_report_wizard__month__7
+#: model:ir.model.fields.selection,name:hr_attendance_report_xlsx.selection__resource_calendar__summer_end_month__7
+#: model:ir.model.fields.selection,name:hr_attendance_report_xlsx.selection__resource_calendar__summer_start_month__7
+msgid "July"
+msgstr "Julio"
+
+#. module: hr_attendance_report_xlsx
+#: model:ir.model.fields.selection,name:hr_attendance_report_xlsx.selection__hr_attendance_report_wizard__month__6
+#: model:ir.model.fields.selection,name:hr_attendance_report_xlsx.selection__resource_calendar__summer_end_month__6
+#: model:ir.model.fields.selection,name:hr_attendance_report_xlsx.selection__resource_calendar__summer_start_month__6
+msgid "June"
+msgstr "Junio"
+
+#. module: hr_attendance_report_xlsx
+#: model:ir.model.fields,field_description:hr_attendance_report_xlsx.field_hr_attendance_report_wizard__write_uid
+msgid "Last Updated by"
+msgstr "Última actualización por"
+
+#. module: hr_attendance_report_xlsx
+#: model:ir.model.fields,field_description:hr_attendance_report_xlsx.field_hr_attendance_report_wizard__write_date
+msgid "Last Updated on"
+msgstr "Última actualización el"
+
+#. module: hr_attendance_report_xlsx
+#: model:ir.model.fields,help:hr_attendance_report_xlsx.field_resource_calendar__summer_end_day
+msgid "Last day of the summer schedule, included"
+msgstr "Último día de la jornada de verano, incluido"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Leaves"
+msgstr "Ausencias"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Leaves (h)"
+msgstr "Ausencias (h)"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Leaves in the period: approved and pending"
+msgstr "Ausencias del periodo: aprobadas y pendientes"
+
+#. module: hr_attendance_report_xlsx
+#: model:ir.model.fields.selection,name:hr_attendance_report_xlsx.selection__hr_attendance_report_wizard__month__3
+#: model:ir.model.fields.selection,name:hr_attendance_report_xlsx.selection__resource_calendar__summer_end_month__3
+#: model:ir.model.fields.selection,name:hr_attendance_report_xlsx.selection__resource_calendar__summer_start_month__3
+msgid "March"
+msgstr "Marzo"
+
+#. module: hr_attendance_report_xlsx
+#: model:ir.model.fields.selection,name:hr_attendance_report_xlsx.selection__hr_attendance_report_wizard__month__5
+#: model:ir.model.fields.selection,name:hr_attendance_report_xlsx.selection__resource_calendar__summer_end_month__5
+#: model:ir.model.fields.selection,name:hr_attendance_report_xlsx.selection__resource_calendar__summer_start_month__5
+msgid "May"
+msgstr "Mayo"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_data.py:0
+msgid "Missing check-out"
+msgstr "Fichaje sin salida"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Monday"
+msgstr "Lunes"
+
+#. module: hr_attendance_report_xlsx
+#: model:ir.model.fields,field_description:hr_attendance_report_xlsx.field_hr_attendance_report_wizard__month
+#: model:ir.model.fields.selection,name:hr_attendance_report_xlsx.selection__hr_attendance_report_wizard__period__month
+msgid "Month"
+msgstr "Mes"
+
+#. module: hr_attendance_report_xlsx
+#: model:ir.model.fields,help:hr_attendance_report_xlsx.field_resource_calendar__summer_end_month
+msgid "Month when the summer schedule ends"
+msgstr "Mes en que termina la jornada de verano"
+
+#. module: hr_attendance_report_xlsx
+#: model:ir.model.fields,help:hr_attendance_report_xlsx.field_resource_calendar__summer_start_month
+msgid "Month when the summer schedule starts"
+msgstr "Mes en que empieza la jornada de verano"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Monthly"
+msgstr "Mensual"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Monthly report"
+msgstr "Informe mensual"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Negative"
+msgstr "Negativa"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "No"
+msgstr "No"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "No check-out"
+msgstr "Sin salida"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "No department"
+msgstr "Sin departamento"
+
+#. module: hr_attendance_report_xlsx
+#: model:ir.model.fields.selection,name:hr_attendance_report_xlsx.selection__hr_attendance_report_wizard__month__11
+#: model:ir.model.fields.selection,name:hr_attendance_report_xlsx.selection__resource_calendar__summer_end_month__11
+#: model:ir.model.fields.selection,name:hr_attendance_report_xlsx.selection__resource_calendar__summer_start_month__11
+msgid "November"
+msgstr "Noviembre"
+
+#. module: hr_attendance_report_xlsx
+#: model:ir.model.fields.selection,name:hr_attendance_report_xlsx.selection__hr_attendance_report_wizard__month__10
+#: model:ir.model.fields.selection,name:hr_attendance_report_xlsx.selection__resource_calendar__summer_end_month__10
+#: model:ir.model.fields.selection,name:hr_attendance_report_xlsx.selection__resource_calendar__summer_start_month__10
+msgid "October"
+msgstr "Octubre"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Overtime"
+msgstr "Horas extra"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "PERIOD TOTAL"
+msgstr "TOTAL PERIODO"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Pending"
+msgstr "Pendiente"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Pending (2nd approval)"
+msgstr "Pendiente (2ª aprobación)"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_data.py:0
+msgid "Pending leave"
+msgstr "Ausencia pendiente"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+#: model:ir.model.fields,field_description:hr_attendance_report_xlsx.field_hr_attendance_report_wizard__period
+msgid "Period"
+msgstr "Periodo"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Period totals by employee and department"
+msgstr "Totales del periodo por empleado y departamento"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Period totals grouped by department · Balance = Real − Expected"
+msgstr "Totales del periodo agrupados por departamento · Validación = Real − Teórico"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Positive"
+msgstr "Positiva"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Real"
+msgstr "Real"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Real (h)"
+msgstr "Real (h)"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Real − Expected."
+msgstr "Real − Teórico."
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Report sheets"
+msgstr "Hojas del informe"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_data.py:0
+msgid "Requested"
+msgstr "Solicitado"
+
+#. module: hr_attendance_report_xlsx
+#: model:ir.model,name:hr_attendance_report_xlsx.model_resource_calendar
+msgid "Resource Working Time"
+msgstr "Tiempo de trabajo de recursos"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Saturday"
+msgstr "Sábado"
+
+#. module: hr_attendance_report_xlsx
+#: model:ir.model.fields,help:hr_attendance_report_xlsx.field_resource_calendar__summer_calendar_id
+msgid ""
+"Schedule used automatically between the start and end dates, every year. "
+"Leave it empty if this schedule has no summer hours."
+msgstr "Horario que se usa automáticamente entre las fechas de inicio y fin, todos los años. Déjalo vacío si este horario no tiene jornada de verano."
+
+#. module: hr_attendance_report_xlsx
+#: model:ir.model.fields.selection,name:hr_attendance_report_xlsx.selection__hr_attendance_report_wizard__month__9
+#: model:ir.model.fields.selection,name:hr_attendance_report_xlsx.selection__resource_calendar__summer_end_month__9
+#: model:ir.model.fields.selection,name:hr_attendance_report_xlsx.selection__resource_calendar__summer_start_month__9
+msgid "September"
+msgstr "Septiembre"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_data.py:0
+msgid "Should have worked %(hours)s h and there are no check-ins"
+msgstr "Debía trabajar %(hours)s h y no hay fichajes"
+
+#. module: hr_attendance_report_xlsx
+#: model:ir.model.fields,field_description:hr_attendance_report_xlsx.field_resource_calendar__summer_start_day
+msgid "Start day"
+msgstr "Día de inicio"
+
+#. module: hr_attendance_report_xlsx
+#: model:ir.model.fields,field_description:hr_attendance_report_xlsx.field_resource_calendar__summer_start_month
+msgid "Start month"
+msgstr "Mes de inicio"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Status"
+msgstr "Estado"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Subtotal %(department)s"
+msgstr "Subtotal %(department)s"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Summary"
+msgstr "Resumen"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Summary by employee"
+msgstr "Resumen por empleado"
+
+#. module: hr_attendance_report_xlsx
+#: model_terms:ir.ui.view,arch_db:hr_attendance_report_xlsx.resource_calendar_form_summer
+msgid "Summer hours"
+msgstr "Jornada de verano"
+
+#. module: hr_attendance_report_xlsx
+#: model:ir.model.fields,field_description:hr_attendance_report_xlsx.field_resource_calendar__summer_calendar_id
+msgid "Summer schedule"
+msgstr "Horario de verano"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Sunday"
+msgstr "Domingo"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "TOTAL"
+msgstr "TOTAL"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Telework"
+msgstr "Teletrabajo"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Telework days in the period: approved and requested"
+msgstr "Días de teletrabajo del periodo: aprobados y solicitados"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Telework days of each employee, approved and requested"
+msgstr "Días de teletrabajo de cada empleado, aprobados y solicitados"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/models/resource_calendar.py:0
+msgid "The summer schedule dates are not valid."
+msgstr "Las fechas del horario de verano no son válidas."
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Things to review in the period"
+msgstr "Situaciones a revisar en el periodo"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid ""
+"Things to review: missing check-outs, leaves not approved, days without "
+"check-in and days with more than 1 h of overtime"
+msgstr "Situaciones a revisar: fichajes sin salida, ausencias sin aprobar, días sin fichar y días con más de 1 h de exceso"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Thursday"
+msgstr "Jueves"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+#: model:ir.model.fields,field_description:hr_attendance_report_xlsx.field_hr_attendance_report_wizard__date_to
+#: model_terms:ir.ui.view,arch_db:hr_attendance_report_xlsx.resource_calendar_form_summer
+msgid "To"
+msgstr "Hasta"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Tuesday"
+msgstr "Martes"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Type"
+msgstr "Tipo"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Wednesday"
+msgstr "Miércoles"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+#: model:ir.model.fields,field_description:hr_attendance_report_xlsx.field_hr_attendance_report_wizard__week
+#: model:ir.model.fields.selection,name:hr_attendance_report_xlsx.selection__hr_attendance_report_wizard__period__week
+msgid "Week"
+msgstr "Semana"
+
+#. module: hr_attendance_report_xlsx
+#: model:ir.model.fields,help:hr_attendance_report_xlsx.field_hr_attendance_report_wizard__period
+msgid ""
+"Week: pick any day of the week in 'From' and the whole week, Monday to "
+"Sunday, will be selected. Month: pick a year and a month. Year: pick a year."
+" Custom: pick 'From' and 'To'."
+msgstr "Semana: elige cualquier día de la semana en 'Desde' y se elegirá la semana completa, de lunes a domingo. Mes: elige un año y mes. Año: elige un año. Personalizado: elige 'Desde' y 'Hasta'."
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Weekly"
+msgstr "Semanal"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Weekly detail"
+msgstr "Detalle semanal"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Working day (h/day)"
+msgstr "Jornada (h/día)"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Working days"
+msgstr "Días laborables"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+#: model:ir.model.fields,field_description:hr_attendance_report_xlsx.field_hr_attendance_report_wizard__year
+#: model:ir.model.fields.selection,name:hr_attendance_report_xlsx.selection__hr_attendance_report_wizard__period__year
+msgid "Year"
+msgstr "Año"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Yes"
+msgstr "Sí"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "You can filter the tables with the arrows in the header."
+msgstr "En las tablas se puede filtrar con las flechas de la cabecera."
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_wizard.py:0
+msgid "[ASIS-001] The 'From' date cannot be later than the 'To' date."
+msgstr "[ASIS-001] La fecha 'Desde' no puede ser posterior a la fecha 'Hasta'."
