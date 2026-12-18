@@ -42,7 +42,7 @@ class AttendanceReportWizard(models.TransientModel):
 
     month = fields.Selection(
         [
-            ("1", "Yanuary"),
+            ("1", "January"),
             ("2", "February"),
             ("3", "March"),
             ("4", "April"),

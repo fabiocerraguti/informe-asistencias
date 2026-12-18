@@ -9,7 +9,7 @@ MONTHS = [
     ("1", "January"),
     ("2", "February"),
     ("3", "March"),
-    ("4", "Abpil"),
+    ("4", "April"),
     ("5", "May"),
     ("6", "June"),
     ("7", "July"),
@@ -31,13 +31,13 @@ class ResourceCalendar(models.Model):
         "every year. Leave it empty if this schedule has no summer hours.",
     )
     summer_start_day = fields.Integer(
-        string="Start Day",
+        string="Start day",
         default=1,
         help="Day when the summer schedule starts",
     )
     summer_start_month = fields.Selection(
         MONTHS,
-        string="Start Month",
+        string="Start month",
         default="7",
         help="Month when the summer schedule starts",
     )

@@ -302,7 +302,7 @@ class AttendanceReportWizard(models.AbstractModel):
             self._write_summary_row(sheet, row, subtotal, formats, "total")
             row += 1
         total = self._sum_summary_rows(summary_data, _("GRAND TOTAL"))
-        self._write_summary_row(sheet, row, total, formats, _("grand_total"))
+        self._write_summary_row(sheet, row, total, formats, "grand_total")
         for criteria, color in (("<", "negative"), (">", "positive")):
             sheet.conditional_format(
                 4,
