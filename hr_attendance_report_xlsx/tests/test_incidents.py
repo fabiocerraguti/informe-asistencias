@@ -177,7 +177,7 @@ class TestIncidents(TransactionCase):
         )
         wizard = self._create_wizard(date(2025, 10, 6), date(2025, 10, 7))
         incidents = wizard._get_incidents(attendances)
-        overtime = [i for i in incidents if i["type"] == "Overtime"]
+        overtime = [i for i in incidents if i["type"] == "Excess hours"]
         self.assertEqual(len(overtime), 1)
         self.assertEqual(overtime[0]["date"], date(2025, 10, 6))
         self.assertEqual(overtime[0]["detail"], "1:30 h more than planned")
@@ -193,7 +193,7 @@ class TestIncidents(TransactionCase):
         )
         wizard = self._create_wizard(date(2025, 10, 6), date(2025, 10, 6))
         incidents = wizard._get_incidents(attendance)
-        overtime = [i for i in incidents if i["type"] == "Overtime"]
+        overtime = [i for i in incidents if i["type"] == "Excess hours"]
         self.assertEqual(len(overtime), 0)
 
     def test_no_missing_days_after_departure(self):

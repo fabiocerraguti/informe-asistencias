@@ -380,7 +380,7 @@ class AttendanceReportWizard(models.AbstractModel):
                     "employee": employee.name,
                     "department": employee.department_id.name or "",
                     "date": day,
-                    "type": self.env._("Overtime"),
+                    "type": self.env._("Excess hours"),
                     "detail": self.env._(
                         "%(time)s h more than planned",
                         time=f"{minutes // 60}:{minutes % 60:02d}",
