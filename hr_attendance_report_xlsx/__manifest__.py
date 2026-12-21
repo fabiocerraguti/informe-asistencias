@@ -10,6 +10,7 @@
     "data": [
         "data/resource_calendar_data.xml",
         "security/ir.model.access.csv",
+        "security/security.xml",
         "views/resource_calendar_views.xml",
         "wizard/attendance_report_wizard_views.xml",
     ],
