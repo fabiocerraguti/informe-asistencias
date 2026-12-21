@@ -148,6 +148,8 @@ Known limitations
   counted for the whole period.
 * The officer only sees the leaves of the employees for whom they are the *Time
   Off* approver, because of Odoo's access rules.
+* Only HR users can read the *departure date*. For other users, the expected hours
+  of an employee who has left are counted for the whole period.
 
 Tests
 =====

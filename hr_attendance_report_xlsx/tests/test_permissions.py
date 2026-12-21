@@ -207,3 +207,24 @@ class TestPermissions(TransactionCase):
                     other.read(["excel_file"])
                 with self.assertRaises(AccessError):
                     other.write({"include_attendances": True})
+
+    def test_plain_employee_can_export_repeatedly(self):
+        """Exporting must not depend on what Odoo has in cache."""
+        for attempt in range(3):
+            with self.subTest(attempt=attempt):
+                wizard = (
+                    self.env["hr.attendance.report.wizard"]
+                    .with_user(self.employee_user)
+                    .create(
+                        {
+                            "period": "custom",
+                            "date_from": date(2025, 10, 6),
+                            "date_to": date(2025, 10, 12),
+                            "employee_ids": [(6, 0, [self.employee.id])],
+                        }
+                    )
+                )
+                self.env.flush_all()
+                self.env.invalidate_all()
+                wizard.action_export_excel()
+                self.assertTrue(wizard.excel_file)
