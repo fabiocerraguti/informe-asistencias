@@ -174,7 +174,15 @@ class AttendanceReportWizard(models.TransientModel):
             self._get_attendance_domain(), order="employee_id, check_in"
         )
         output = io.BytesIO()
-        workbook = xlsxwriter.Workbook(output, {"in_memory": True, "date_1904": True})
+        workbook = xlsxwriter.Workbook(
+            output,
+            {
+                "in_memory": True,
+                "date_1904": True,
+                "strings_to_formulas": False,
+                "strings_to_urls": False,
+            },
+        )
         formats = self._get_xlsx_formats(workbook)
         telework_installed = self._telework_installed()
 
