@@ -3,6 +3,8 @@ from datetime import date, datetime
 from odoo.exceptions import AccessError
 from odoo.tests import TransactionCase, new_test_user
 
+from odoo.addons.hr_attendance_report_xlsx.hooks import uninstall_hook
+
 
 class TestPermissions(TransactionCase):
     @classmethod
@@ -228,3 +230,31 @@ class TestPermissions(TransactionCase):
                 self.env.invalidate_all()
                 wizard.action_export_excel()
                 self.assertTrue(wizard.excel_file)
+
+    def test_plain_employee_only_sees_report_in_attendances(self):
+        """An employee without a role sees the app, but only the report in it."""
+        menus = self.env["ir.ui.menu"].with_user(self.employee_user).load_menus(False)
+        for xmlid in (
+            "hr_attendance.menu_hr_attendance_root",
+            "hr_attendance_report_xlsx.hr_attendance_report_wizard_menu",
+        ):
+            with self.subTest(visible=xmlid):
+                self.assertIn(self.env.ref(xmlid).id, menus)
+        for name in (
+            "menu_hr_attendance_view_attendances",
+            "menu_hr_attendance_view_attendances_management",
+            "menu_hr_attendance_reporting",
+            "menu_action_open_form",
+            "menu_hr_attendance_settings",
+        ):
+            with self.subTest(hidden=name):
+                self.assertNotIn(self.env.ref(f"hr_attendance.{name}").id, menus)
+
+    def test_uninstall_hook_restores_menu(self):
+        """Uninstalling removes only the group added by this module."""
+        menu = self.env.ref("hr_attendance.menu_hr_attendance_root")
+        uninstall_hook(self.env)
+        self.assertNotIn(self.env.ref("base.group_user"), menu.groups_id)
+        self.assertIn(
+            self.env.ref("hr_attendance.group_hr_attendance_officer"), menu.groups_id
+        )
