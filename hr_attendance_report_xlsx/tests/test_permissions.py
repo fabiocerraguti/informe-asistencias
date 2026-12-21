@@ -1,5 +1,6 @@
 from datetime import date, datetime
 
+from odoo.exceptions import AccessError
 from odoo.tests import TransactionCase, new_test_user
 
 
@@ -180,3 +181,29 @@ class TestPermissions(TransactionCase):
             )
         )
         self.assertEqual(wizard._get_report_employees(), self.employee)
+
+    def test_user_cannot_access_others_report(self):
+        """Each user can only open the reports he has generated."""
+        Wizard = self.env["hr.attendance.report.wizard"]
+        wizard = Wizard.with_user(self.admin_user).create(
+            {
+                "period": "custom",
+                "date_from": date(2025, 10, 6),
+                "date_to": date(2025, 10, 12),
+            }
+        )
+        wizard.action_export_excel()
+        self.env.flush_all()
+        self.env.invalidate_all()
+
+        self.assertTrue(wizard.read(["excel_file"])[0]["excel_file"])
+        for user in (self.officer_user, self.employee_user):
+            with self.subTest(user=user.login):
+                other = wizard.with_user(user)
+                self.assertFalse(
+                    Wizard.with_user(user).search([("id", "=", wizard.id)])
+                )
+                with self.assertRaises(AccessError):
+                    other.read(["excel_file"])
+                with self.assertRaises(AccessError):
+                    other.write({"include_attendances": True})
