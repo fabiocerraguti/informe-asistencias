@@ -1,8 +1,8 @@
 {
-    "name": "Informe Asistencias",
+    "name": "Berpia-Attendance Report",
     "version": "18.0.1.0.0",
     "category": "Berpia",
-    "summary": "Informe de Asistencias en Excel",
+    "summary": "Attendance report exported to Excel",
     "author": "Wavext-Fabio",
     "website": "https://www.wavext.io",
     "license": "OPL-1",

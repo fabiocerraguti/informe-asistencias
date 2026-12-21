@@ -31,7 +31,11 @@ class AttendanceReportWizard(models.AbstractModel):
         if all(in_summer):
             return summer.hours_per_day
         if any(in_summer):
-            return f"{normal:g} / {summer.hours_per_day:g} en verano"
+            return self.env._(
+                "%(normal)s / %(summer)s in summer",
+                normal=f"{normal:g}",
+                summer=f"{summer.hours_per_day:g}",
+            )
         return normal
 
     def _get_period_bounds(self):
@@ -271,7 +275,10 @@ class AttendanceReportWizard(models.AbstractModel):
     def _get_telework(self):
         if not self._telework_installed():
             return []
-        states = {"requested": "Solicitado", "approved": "Aprobado"}
+        states = {
+            "requested": self.env._("Requested"),
+            "approved": self.env._("Approved"),
+        }
         days = self._search_telework(list(states))
         return [
             {
@@ -328,8 +335,11 @@ class AttendanceReportWizard(models.AbstractModel):
                         "employee": attendance.employee_id.name,
                         "department": attendance.employee_id.department_id.name or "",
                         "date": check_in.date(),
-                        "type": "Fichaje sin salida",
-                        "detail": f"Entrada a las {check_in:%H:%M} sin salida",
+                        "type": self.env._("Missing check-out"),
+                        "detail": self.env._(
+                            "Check-in at %(time)s with no check-out",
+                            time=f"{check_in:%H:%M}",
+                        ),
                     }
                 )
 
@@ -339,10 +349,13 @@ class AttendanceReportWizard(models.AbstractModel):
                     "employee": leave.employee_id.name,
                     "department": leave.department_id.name or "",
                     "date": leave.request_date_from,
-                    "type": "Ausencia pendiente",
-                    "detail": f"{leave.holiday_status_id.name} del "
-                    f"{leave.request_date_from:%d/%m} al "
-                    f"{leave.request_date_to:%d/%m} sin aprobar",
+                    "type": self.env._("Pending leave"),
+                    "detail": self.env._(
+                        "%(leave_type)s from %(start)s to %(end)s not approved",
+                        leave_type=leave.holiday_status_id.name,
+                        start=f"{leave.request_date_from:%d/%m}",
+                        end=f"{leave.request_date_to:%d/%m}",
+                    ),
                 }
             )
 
@@ -352,8 +365,11 @@ class AttendanceReportWizard(models.AbstractModel):
                     "employee": employee.name,
                     "department": employee.department_id.name or "",
                     "date": day,
-                    "type": "Día sin fichar",
-                    "detail": f"Debía trabajar {hours:g} h y no hay fichajes",
+                    "type": self.env._("Day without check-in"),
+                    "detail": self.env._(
+                        "Should have worked %(hours)s h and there are no check-ins",
+                        hours=f"{hours:g}",
+                    ),
                 }
             )
 
@@ -364,9 +380,11 @@ class AttendanceReportWizard(models.AbstractModel):
                     "employee": employee.name,
                     "department": employee.department_id.name or "",
                     "date": day,
-                    "type": "Exceso de horas",
-                    "detail": f"{minutes // 60}:{minutes % 60:02d} h "
-                    "más de lo previsto",
+                    "type": self.env._("Excess hours"),
+                    "detail": self.env._(
+                        "%(time)s h more than planned",
+                        time=f"{minutes // 60}:{minutes % 60:02d}",
+                    ),
                 }
             )
         incidents.sort(key=lambda incident: (incident["employee"], incident["date"]))

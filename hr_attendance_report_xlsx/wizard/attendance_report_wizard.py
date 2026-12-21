@@ -21,54 +21,50 @@ class AttendanceReportWizard(models.TransientModel):
 
     period = fields.Selection(
         [
-            ("week", "Semana"),
-            ("month", "Mes"),
-            ("year", "Año"),
-            ("custom", "Personalizado"),
+            ("week", "Week"),
+            ("month", "Month"),
+            ("year", "Year"),
+            ("custom", "Custom"),
         ],
-        string="Periodo",
         default="month",
         required=True,
-        help="Semana: elige cualquier día de la semana en 'Desde' "
-        "y se elegirá la semana completa, de lunes a domingo. "
-        "Mes: elige un año y mes. "
-        "Año: elige un año. "
-        "Personalizado: elige 'Desde' y 'Hasta'.",
+        help="Week: pick any day of the week in 'From' "
+        "and the whole week, Monday to Sunday, will be selected. "
+        "Month: pick a year and a month. "
+        "Year: pick a year. "
+        "Custom: pick 'From' and 'To'.",
     )
 
     year = fields.Selection(
         selection=_get_year_selection,
-        string="Año",
         default=lambda self: str(fields.Date.context_today(self).year),
     )
 
     month = fields.Selection(
         [
-            ("1", "Enero"),
-            ("2", "Febrero"),
-            ("3", "Marzo"),
-            ("4", "Abril"),
-            ("5", "Mayo"),
-            ("6", "Junio"),
-            ("7", "Julio"),
-            ("8", "Agosto"),
-            ("9", "Septiembre"),
-            ("10", "Octubre"),
-            ("11", "Noviembre"),
-            ("12", "Diciembre"),
+            ("1", "January"),
+            ("2", "February"),
+            ("3", "March"),
+            ("4", "April"),
+            ("5", "May"),
+            ("6", "June"),
+            ("7", "July"),
+            ("8", "August"),
+            ("9", "September"),
+            ("10", "October"),
+            ("11", "November"),
+            ("12", "December"),
         ],
-        string="Mes",
         default=lambda self: str(fields.Date.context_today(self).month),
     )
 
     week = fields.Selection(
         [(str(number), str(number)) for number in range(1, 54)],
-        string="Semana",
         default=lambda self: str(fields.Date.context_today(self).isocalendar().week),
     )
 
     date_from = fields.Date(
-        string="Fecha Desde",
+        string="From",
         required=True,
         compute="_compute_date_from",
         store=True,
@@ -77,7 +73,7 @@ class AttendanceReportWizard(models.TransientModel):
     )
 
     date_to = fields.Date(
-        string="Fecha Hasta",
+        string="To",
         required=True,
         compute="_compute_date_to",
         store=True,
@@ -87,7 +83,7 @@ class AttendanceReportWizard(models.TransientModel):
 
     employee_ids = fields.Many2many(
         "hr.employee",
-        string="Empleados",
+        string="Employees",
     )
 
     allowed_employee_ids = fields.Many2many(
@@ -96,16 +92,16 @@ class AttendanceReportWizard(models.TransientModel):
     )
 
     include_attendances = fields.Boolean(
-        string="Incluir detalle de fichajes",
+        string="Include attendance details",
         compute="_compute_include_attendances",
         store=True,
         readonly=False,
-        help="Añade una hoja con cada entrada y salida. "
-        "Se marca sola en periodos de una semana o menos",
+        help="Adds a sheet with every check-in and check-out. "
+        "It is ticked automatically for periods of one week or less",
     )
 
-    excel_file = fields.Binary(string="Archivo Excel", readonly=True)
-    excel_filename = fields.Char(string="Nombre del archivo")
+    excel_file = fields.Binary(string="Excel file", readonly=True)
+    excel_filename = fields.Char(string="File name")
 
     @api.depends("period")
     @api.depends_context("uid")
@@ -160,8 +156,8 @@ class AttendanceReportWizard(models.TransientModel):
             if wizard.date_from > wizard.date_to:
                 raise ValidationError(
                     self.env._(
-                        "[ASIS-001] La fecha 'Desde' no puede ser "
-                        "posterior a la fecha 'Hasta'."
+                        "[ASIS-001] The 'From' date cannot be "
+                        "later than the 'To' date."
                     )
                 )
 
@@ -188,24 +184,24 @@ class AttendanceReportWizard(models.TransientModel):
         incidents = self._get_incidents(attendances)
 
         self._write_sheet_info(workbook, formats)
-        self._write_sheet_resumen(workbook, formats, summary_data)
-        self._write_sheet_semanal(workbook, formats, weekly_data)
+        self._write_sheet_summary(workbook, formats, summary_data)
+        self._write_sheet_weekly(workbook, formats, weekly_data)
         if self._show_monthly():
             monthly_data = self._get_period_data(attendances, "month")
-            self._write_sheet_mensual(workbook, formats, monthly_data)
-        self._write_sheet_ausencias(workbook, formats, leaves)
+            self._write_sheet_monthly(workbook, formats, monthly_data)
+        self._write_sheet_leaves(workbook, formats, leaves)
         if telework_installed:
             telework = self._get_telework()
-            self._write_sheet_teletrabajo(workbook, formats, telework)
-        self._write_sheet_incidencias(workbook, formats, incidents)
+            self._write_sheet_telework(workbook, formats, telework)
+        self._write_sheet_incidents(workbook, formats, incidents)
         if self.include_attendances:
             telework_days = self._get_telework_days() if telework_installed else None
-            self._write_sheet_fichajes(workbook, formats, attendances, telework_days)
+            self._write_sheet_attendances(workbook, formats, attendances, telework_days)
 
         workbook.close()
 
         self.excel_file = base64.b64encode(output.getvalue())
-        self.excel_filename = "Informe_asistencias.xlsx"
+        self.excel_filename = self.env._("Attendance_report") + ".xlsx"
         url = (
             f"/web/content/{self._name}/{self.id}/excel_file/"
             f"{self.excel_filename}?download=true"
