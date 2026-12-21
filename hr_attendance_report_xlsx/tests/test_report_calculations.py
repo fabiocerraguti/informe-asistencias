@@ -1,3 +1,6 @@
+import base64
+import io
+import zipfile
 from datetime import date, datetime
 
 from odoo.tests import TransactionCase
@@ -355,3 +358,22 @@ class TestReportCalculations(TransactionCase):
         self.assertTrue(wizard._show_monthly())
         action = wizard.action_export_excel()
         self.assertEqual(action["type"], "ir.actions.act_url")
+
+    def test_export_does_not_write_formulas(self):
+        """A name that looks like a formula is exported as plain text."""
+        self.employee.name = "=1+1"
+        wizard = self._create_wizard(date(2025, 9, 1), date(2025, 9, 7))
+        wizard.action_export_excel()
+
+        content = io.BytesIO(base64.b64decode(wizard.excel_file))
+        with zipfile.ZipFile(content) as workbook:
+            sheets = [
+                name
+                for name in workbook.namelist()
+                if name.startswith("xl/worksheets/sheet")
+            ]
+            self.assertTrue(sheets)
+            for name in sheets:
+                with self.subTest(sheet=name):
+                    self.assertNotIn(b"<f>", workbook.read(name))
+            self.assertIn(b"=1+1", workbook.read("xl/sharedStrings.xml"))
