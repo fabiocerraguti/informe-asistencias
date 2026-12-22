@@ -936,3 +936,9 @@ msgstr "Calculado hasta"
 #: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
 msgid "Nothing yet: the period has not started"
 msgstr "Nada todavía: el periodo no ha empezado"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_wizard.py:0
+msgid "[ASIS-002] The period cannot be longer than 2 years."
+msgstr "[ASIS-002] El periodo no puede ser de más de 2 años."

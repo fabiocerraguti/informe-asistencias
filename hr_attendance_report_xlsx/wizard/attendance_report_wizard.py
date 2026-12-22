@@ -2,6 +2,8 @@ import base64
 import io
 from datetime import date
 
+from dateutil.relativedelta import relativedelta
+
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 from odoo.tools import date_utils
@@ -159,6 +161,10 @@ class AttendanceReportWizard(models.TransientModel):
                         "[ASIS-001] The 'From' date cannot be "
                         "later than the 'To' date."
                     )
+                )
+            if wizard.date_to >= wizard.date_from + relativedelta(years=2):
+                raise ValidationError(
+                    self.env._("[ASIS-002] The period cannot be longer than 2 years.")
                 )
 
     def _show_monthly(self):

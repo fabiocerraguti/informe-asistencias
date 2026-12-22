@@ -21,6 +21,17 @@ class TestDateValidation(TransactionCase):
                 }
             )
 
+    def test_period_longer_than_two_years(self):
+        """Custom: a period longer than 2 years raises an error."""
+        with self.assertRaises(ValidationError):
+            self.Wizard.create(
+                {
+                    "period": "custom",
+                    "date_from": date(2024, 1, 1),
+                    "date_to": date(2026, 1, 1),
+                }
+            )
+
     def test_valid_dates(self):
         """Custom: valid dates are saved without error."""
         wizard = self.Wizard.create(
