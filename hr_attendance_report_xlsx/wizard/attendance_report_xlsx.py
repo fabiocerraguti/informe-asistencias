@@ -134,9 +134,16 @@ class AttendanceReportWizard(models.AbstractModel):
             f"{period_label}: " f"{self.date_from:%d/%m/%Y} - {self.date_to:%d/%m/%Y}"
         )
 
+        last_day = self._get_calculation_end()
+        if last_day < self.date_from:
+            calculated_until = _("Nothing yet: the period has not started")
+        else:
+            calculated_until = f"{last_day:%d/%m/%Y}"
+
         sheet.write(2, 0, _("Applied filters"), formats["section"])
         rows = [
             (_("Period"), period_text),
+            (_("Calculated until"), calculated_until),
             (_("Employees"), employees),
             (
                 _("Attendance details"),
