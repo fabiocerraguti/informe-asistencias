@@ -118,9 +118,10 @@ class AttendanceReportWizard(models.TransientModel):
             elif wizard.period == "year" and wizard.year:
                 wizard.date_from = date(int(wizard.year), 1, 1)
             elif wizard.period == "week":
-                wizard.date_from = date_utils.start_of(
-                    wizard.date_from or today, "week"
-                )
+                base = wizard.date_from or today
+                if (base.year, base.month) == (today.year, today.month):
+                    base = today
+                wizard.date_from = date_utils.start_of(base, "week")
             else:
                 wizard.date_from = wizard.date_from or today
 
