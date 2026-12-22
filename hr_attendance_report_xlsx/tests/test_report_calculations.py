@@ -3,6 +3,8 @@ import io
 import zipfile
 from datetime import date, datetime
 
+from freezegun import freeze_time
+
 from odoo.tests import TransactionCase
 
 
@@ -401,3 +403,40 @@ class TestReportCalculations(TransactionCase):
                 with self.subTest(sheet=name):
                     self.assertNotIn(b"<f>", workbook.read(name))
             self.assertIn(b"=1+1", workbook.read("xl/sharedStrings.xml"))
+
+    @freeze_time("2025-10-15 10:00:00")
+    def test_balance_stops_yesterday(self):
+        """In the current month, only the days until yesterday are counted."""
+        for day in (14, 15):
+            self.env["hr.attendance"].create(
+                {
+                    "employee_id": self.employee.id,
+                    "check_in": datetime(2025, 10, day, 6, 0),
+                    "check_out": datetime(2025, 10, day, 14, 0),
+                }
+            )
+        wizard = self._create_wizard(date(2025, 10, 1), date(2025, 10, 31))
+        attendances = self.env["hr.attendance"].search(wizard._get_attendance_domain())
+        summary = wizard._get_summary_data(wizard._get_period_data(attendances))[0]
+        self.assertAlmostEqual(summary["theoretical_hours"], 80)
+        self.assertAlmostEqual(summary["worked_hours"], 7)
+        self.assertAlmostEqual(summary["validation_hours"], -73)
+
+    @freeze_time("2025-10-15 10:00:00")
+    def test_future_period_is_not_calculated(self):
+        """A period that has not started yet has no rows, but can be exported."""
+        wizard = self._create_wizard(date(2025, 11, 1), date(2025, 11, 30))
+        self.assertEqual(wizard._get_period_data(self.env["hr.attendance"]), [])
+        wizard.action_export_excel()
+        self.assertTrue(wizard.excel_file)
+
+    @freeze_time("2025-10-15 10:00:00")
+    def test_calculation_end(self):
+        """Calculated until yesterday, or until the end of a past period."""
+        for date_to, expected in (
+            (date(2025, 9, 30), date(2025, 9, 30)),
+            (date(2025, 10, 31), date(2025, 10, 14)),
+        ):
+            with self.subTest(date_to=date_to):
+                wizard = self._create_wizard(date(2025, 9, 1), date_to)
+                self.assertEqual(wizard._get_calculation_end(), expected)

@@ -46,6 +46,11 @@ How it is calculated
 Days before the employee's start date are not counted. The start date is the
 earliest between their creation in Odoo and their first attendance.
 
+Everything is calculated **until yesterday**, or until the last day of the period
+if it has already ended: today is not over yet. The *Calculated until* row of the
+Info sheet shows that day. The **Leaves** and **Telework** sheets keep the whole
+period, so planned days can be seen in advance.
+
 Permissions
 ===========
 
@@ -164,7 +169,8 @@ The tests are in ``tests/`` and check:
   validation.
 * **Calculations**: expected, real, leaves, public holidays, start date, 20 h
   schedule, summer hours (also the *Working day* column), weeks starting midway,
-  Summary totals and months.
+  Summary totals and months. Also that the current period is only calculated until
+  yesterday and that a period that has not started has no rows.
 * **Export**: a period of several months generates the whole Excel with every sheet.
 * **Incidents**: the four types, the cases where they must not appear, today's
   open attendance and the days after the departure date.
