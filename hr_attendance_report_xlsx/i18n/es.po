@@ -924,3 +924,15 @@ msgstr "En las tablas se puede filtrar con las flechas de la cabecera."
 #: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_wizard.py:0
 msgid "[ASIS-001] The 'From' date cannot be later than the 'To' date."
 msgstr "[ASIS-001] La fecha 'Desde' no puede ser posterior a la fecha 'Hasta'."
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Calculated until"
+msgstr "Calculado hasta"
+
+#. module: hr_attendance_report_xlsx
+#. odoo-python
+#: code:addons/hr_attendance_report_xlsx/wizard/attendance_report_xlsx.py:0
+msgid "Nothing yet: the period has not started"
+msgstr "Nada todavía: el periodo no ha empezado"

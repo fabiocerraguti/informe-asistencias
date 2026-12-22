@@ -38,10 +38,16 @@ class AttendanceReportWizard(models.AbstractModel):
             )
         return normal
 
+    def _get_calculation_end(self):
+        """Last day with complete data: yesterday, or the end of a past period."""
+        yesterday = fields.Date.context_today(self) - timedelta(days=1)
+        return min(self.date_to, yesterday)
+
     def _get_period_bounds(self):
         tz = pytz.timezone(self._get_report_tz())
+        last_day = self._get_calculation_end()
         start = tz.localize(datetime.combine(self.date_from, time.min))
-        end = tz.localize(datetime.combine(self.date_to + timedelta(days=1), time.min))
+        end = tz.localize(datetime.combine(last_day + timedelta(days=1), time.min))
         return (
             start.astimezone(pytz.UTC).replace(tzinfo=None),
             end.astimezone(pytz.UTC).replace(tzinfo=None),
@@ -126,7 +132,7 @@ class AttendanceReportWizard(models.AbstractModel):
             "week": week,
             "month": date_from.month,
             "date_from": date_from,
-            "date_to": min(end, self.date_to),
+            "date_to": min(end, self._get_calculation_end()),
             "days": set(),
             "worked_hours": 0.0,
             "missing_checkout": 0,
@@ -137,9 +143,10 @@ class AttendanceReportWizard(models.AbstractModel):
 
         employees = self._get_report_employees()
         start_dates = self._get_start_dates(employees)
+        last_day = self._get_calculation_end()
         for employee in employees:
             start = date_utils.start_of(self.date_from, group)
-            while start <= self.date_to:
+            while start <= last_day:
                 row = self._new_row(employee, start, group)
                 row["date_from"] = max(row["date_from"], start_dates[employee])
                 departure = self._get_departure_date(employee)
@@ -303,8 +310,7 @@ class AttendanceReportWizard(models.AbstractModel):
         return {(day.employee_id.id, day.date) for day in days}
 
     def _get_missing_days(self, attendances):
-        yesterday = fields.Date.context_today(self) - timedelta(days=1)
-        last_day = min(self.date_to, yesterday)
+        last_day = self._get_calculation_end()
         if last_day < self.date_from:
             return []
         tz = pytz.timezone(self._get_report_tz())
@@ -397,6 +403,9 @@ class AttendanceReportWizard(models.AbstractModel):
         return incidents
 
     def _get_overtime_days(self, attendances, margin=1):
+        last_day = self._get_calculation_end()
+        if last_day < self.date_from:
+            return []
         employees = self._get_report_employees()
         tz = pytz.timezone(self._get_report_tz())
         start = tz.localize(datetime.combine(self.date_from, time.min))
