@@ -440,3 +440,11 @@ class TestReportCalculations(TransactionCase):
             with self.subTest(date_to=date_to):
                 wizard = self._create_wizard(date(2025, 9, 1), date_to)
                 self.assertEqual(wizard._get_calculation_end(), expected)
+
+    @freeze_time("2025-10-15 10:00:00")
+    def test_week_proposes_current_week(self):
+        """Switching from the current month to week proposes this week."""
+        wizard = self.Wizard.create({"period": "month", "year": "2025", "month": "10"})
+        wizard.period = "week"
+        self.assertEqual(wizard.date_from, date(2025, 10, 13))
+        self.assertEqual(wizard.date_to, date(2025, 10, 19))
