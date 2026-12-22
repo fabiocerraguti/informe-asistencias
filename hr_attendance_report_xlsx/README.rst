@@ -63,8 +63,10 @@ match their role in Attendances:
 * **Other users**: only themselves.
 
 The module makes the **Attendances** app visible to every internal user. Employees
-without a role only find the report in it: the other menus keep their own groups.
-Uninstalling the module hides the app from them again.
+without a role also see *Overview*, *Management* and *Reporting*, only with their
+own attendances and read only: Odoo does not let them create, change or delete
+them. *Kiosk Mode* and *Configuration* stay for administrators. Uninstalling the
+module hides these menus from them again.
 
 The employee dropdown of the wizard only offers the allowed employees. The data
 (attendances, leaves…) is read respecting each user's permissions in Odoo.
