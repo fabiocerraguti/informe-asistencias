@@ -57,6 +57,10 @@ match their role in Attendances:
   on their form (*Work Information → Approvers*).
 * **Other users**: only themselves.
 
+The module makes the **Attendances** app visible to every internal user. Employees
+without a role only find the report in it: the other menus keep their own groups.
+Uninstalling the module hides the app from them again.
+
 The employee dropdown of the wizard only offers the allowed employees. The data
 (attendances, leaves…) is read respecting each user's permissions in Odoo.
 
@@ -148,6 +152,8 @@ Known limitations
   counted for the whole period.
 * The officer only sees the leaves of the employees for whom they are the *Time
   Off* approver, because of Odoo's access rules.
+* Only HR users can read the *departure date*. For other users, the expected hours
+  of an employee who has left are counted for the whole period.
 
 Tests
 =====
@@ -163,8 +169,9 @@ The tests are in ``tests/`` and check:
 * **Incidents**: the four types, the cases where they must not appear, today's
   open attendance and the days after the departure date.
 * **Permissions**: which employees and leaves each kind of user sees, that a not
-  allowed employee passed by hand is left out, archived employees and the default
-  time zone.
+  allowed employee passed by hand is left out, archived employees, the default
+  time zone, which Attendances menus an employee without a role sees and that
+  uninstalling restores them.
 * **Telework**: which states appear in the sheet, the Attendances column and that
   each employee only sees their own. These tests are skipped if ``berpia_wfh`` is
   not installed.

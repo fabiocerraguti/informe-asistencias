@@ -14,5 +14,6 @@
         "views/resource_calendar_views.xml",
         "wizard/attendance_report_wizard_views.xml",
     ],
+    "uninstall_hook": "uninstall_hook",
     "application": False,
 }

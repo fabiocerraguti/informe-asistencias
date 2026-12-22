@@ -109,6 +109,11 @@ class AttendanceReportWizard(models.AbstractModel):
             start_dates[employee] = start
         return start_dates
 
+    def _get_departure_date(self, employee):
+        if not self.env.user.has_group("hr.group_hr_user"):
+            return False
+        return employee.departure_date
+
     def _new_row(self, employee, start, group):
         end = date_utils.end_of(start, group)
         date_from = max(start, self.date_from)
@@ -137,8 +142,9 @@ class AttendanceReportWizard(models.AbstractModel):
             while start <= self.date_to:
                 row = self._new_row(employee, start, group)
                 row["date_from"] = max(row["date_from"], start_dates[employee])
-                if employee.departure_date:
-                    row["date_to"] = min(row["date_to"], employee.departure_date)
+                departure = self._get_departure_date(employee)
+                if departure:
+                    row["date_to"] = min(row["date_to"], departure)
                 if row["date_from"] <= row["date_to"]:
                     weeks[(employee, start)] = row
                 start = date_utils.end_of(start, group) + timedelta(days=1)
@@ -313,7 +319,7 @@ class AttendanceReportWizard(models.AbstractModel):
             worked_days.add((attendance.employee_id.id, check_in.date()))
         missing = []
         for employee in employees:
-            departure = employee.departure_date
+            departure = self._get_departure_date(employee)
             for day, hours in work_days.get(employee.id, []):
                 if (
                     hours
