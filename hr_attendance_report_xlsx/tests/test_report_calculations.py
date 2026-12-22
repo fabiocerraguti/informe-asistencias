@@ -138,6 +138,30 @@ class TestReportCalculations(TransactionCase):
         self.assertAlmostEqual(week["theoretical_hours"], 32)
         self.assertAlmostEqual(week["leave_hours"], 0)
 
+    def test_public_holiday_inside_leave(self):
+        """A public holiday inside a leave is not counted as a leave day."""
+        self.env["resource.calendar.leaves"].create(
+            {
+                "name": "Test public holiday",
+                "calendar_id": self.calendar.id,
+                "date_from": "2025-10-07 22:00:00",
+                "date_to": "2025-10-08 21:59:59",
+            }
+        )
+        self.env["hr.leave"].create(
+            {
+                "employee_id": self.employee.id,
+                "holiday_status_id": self.leave_type.id,
+                "request_date_from": date(2025, 10, 6),
+                "request_date_to": date(2025, 10, 10),
+            }
+        )
+        wizard = self._create_wizard(date(2025, 10, 6), date(2025, 10, 12))
+        week = wizard._get_period_data(self.env["hr.attendance"])[0]
+        self.assertAlmostEqual(week["theoretical_hours"], 0)
+        self.assertAlmostEqual(week["leave_hours"], 32)
+        self.assertAlmostEqual(week["leave_days"], 4)
+
     def test_start_day_mid_week(self):
         """First attendance on a Wednesday: Expected only from that day (24 h)."""
         new_employee = self.env["hr.employee"].create(

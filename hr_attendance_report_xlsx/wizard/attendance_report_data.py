@@ -181,10 +181,13 @@ class AttendanceReportWizard(models.AbstractModel):
                 [data["employee_id"].id for data in rows]
             )
             result = employees._get_work_days_data_batch(start, end)
-            leave = employees._get_leave_days_data_batch(
+            not_worked = employees._get_leave_days_data_batch(
+                start, end, domain=[("time_type", "=", "leave")]
+            )
+            public_holidays = employees._get_leave_days_data_batch(
                 start,
                 end,
-                domain=[("time_type", "=", "leave"), ("holiday_id", "!=", False)],
+                domain=[("time_type", "=", "leave"), ("holiday_id", "=", False)],
             )
             for data in rows:
                 employee = data["employee_id"]
@@ -193,8 +196,14 @@ class AttendanceReportWizard(models.AbstractModel):
                 data["validation_hours"] = (
                     data["worked_hours"] - data["theoretical_hours"]
                 )
-                data["leave_hours"] = leave[employee.id]["hours"]
-                data["leave_days"] = leave[employee.id]["days"]
+                data["leave_hours"] = (
+                    not_worked[employee.id]["hours"]
+                    - public_holidays[employee.id]["hours"]
+                )
+                data["leave_days"] = (
+                    not_worked[employee.id]["days"]
+                    - public_holidays[employee.id]["days"]
+                )
 
         return list(weeks.values())
 
